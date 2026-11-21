@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.0
 
 ### Added
 
@@ -18,6 +18,7 @@
 - `sgdkx install` skips SGDK and BlastEm when the requested version is already installed. Before,
   it deleted and re-downloaded SGDK every time, even to update only BlastEm.
 - Minimum Rust version: 1.89.
+- Dependencies updated to their latest versions (dirs 7, zip 9).
 
 ## 0.4.5
 

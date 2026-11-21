@@ -141,8 +141,8 @@ pub fn extract_zip(archive: &Path, dest_dir: &Path) -> Result<(), String> {
     std::fs::create_dir_all(dest_dir).map_err(|e| e.to_string())?;
     for i in 0..zip.len() {
         let mut entry = zip.by_index(i).map_err(|e| e.to_string())?;
-        let out = dest_dir.join(entry.mangled_name());
-        if entry.name().ends_with('/') {
+        let out = dest_dir.join(entry.mangled_name().map_err(|e| e.to_string())?);
+        if entry.is_dir() {
             std::fs::create_dir_all(&out).map_err(|e| e.to_string())?;
             continue;
         }
