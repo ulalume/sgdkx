@@ -1,5 +1,24 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `sgdkx install sgdk [<ver>]` and `sgdkx install blastem [<ver>]` install or update one component.
+- `sgdkx install sgdk --path <dir>` and `sgdkx install blastem --path <path>` install a local build
+  (copied in).
+- `sgdkx rollback <sgdk|blastem>` swaps with the version the last install replaced
+  (`~/.sgdkx/data/SGDK.prev`, `blastem.prev`).
+- `sgdkx versions` lists the installed versions. `sgdkx` shows the same table.
+- `--force` on `install` reinstalls a version that is already installed.
+- `SGDKX_DATA_DIR` points sgdkx at another data folder.
+
+### Changed
+
+- `sgdkx install` skips SGDK and BlastEm when the requested version is already installed. Before,
+  it deleted and re-downloaded SGDK every time, even to update only BlastEm.
+- Minimum Rust version: 1.89.
+
 ## 0.4.5
 
 ### Fixed

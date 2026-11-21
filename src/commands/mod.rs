@@ -7,4 +7,6 @@ pub mod install;
 pub mod make;
 pub mod new;
 pub mod open;
+pub mod rollback;
 pub mod uninstall;
+pub mod versions;

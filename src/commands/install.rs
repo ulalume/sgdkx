@@ -1,13 +1,18 @@
-use crate::release;
+use crate::commands::blastem;
 use crate::path;
-use clap::Parser;
-use std::fs;
+use crate::release;
+use crate::sgdk;
+use crate::staging::{self, Lock};
+use clap::{Parser, Subcommand};
 use std::io::IsTerminal;
-use std::path::Path;
-use toml_edit::DocumentMut;
+use std::path::{Path, PathBuf};
 
 #[derive(Parser)]
+#[command(args_conflicts_with_subcommands = true)]
 pub struct Args {
+    #[command(subcommand)]
+    only: Option<Only>,
+
     /// SGDK version to install: a release tag (e.g. v2.11), "master", or a master-<sha>.
     /// Omitted → interactive pick on a terminal, latest master when non-interactive.
     #[arg(short = 's', long = "sgdk")]
@@ -18,119 +23,171 @@ pub struct Args {
     /// debug-capable latest when non-interactive.
     #[arg(short = 'b', long = "blastem")]
     blastem: Option<String>,
+
+    /// Reinstall SGDK / BlastEm even if the requested version is already installed
+    #[arg(long)]
+    force: bool,
+}
+
+#[derive(Subcommand)]
+enum Only {
+    /// Install or update only SGDK (and its docs)
+    Sgdk {
+        /// A release tag (e.g. v2.11), "master", or a master-<sha>. Omitted → interactive
+        /// pick on a terminal, latest master otherwise
+        version: Option<String>,
+        /// Install an SGDK folder you built instead (copied, without .git)
+        #[arg(long, value_name = "DIR", conflicts_with_all = ["version", "force"])]
+        path: Option<PathBuf>,
+        /// Reinstall even if this version is already installed
+        #[arg(long)]
+        force: bool,
+    },
+    /// Install or update only BlastEm
+    Blastem {
+        /// A tag (build-<sha> for the debug-capable fork, `nightly` / nightly-<sha> for
+        /// upstream). Omitted → interactive pick on a terminal, debug-capable latest otherwise
+        version: Option<String>,
+        /// Install a BlastEm you built instead: the binary, its folder, or a .app (copied)
+        #[arg(long, value_name = "PATH", conflicts_with_all = ["version", "force"])]
+        path: Option<PathBuf>,
+        /// Reinstall even if this version is already installed
+        #[arg(long)]
+        force: bool,
+    },
 }
 
 pub fn run(args: &Args) {
-    let config_dir = path::config_dir();
-    fs::create_dir_all(&config_dir).expect("Failed to create config directory");
-    install(&config_dir, args);
+    let data = path::config_dir();
+    // Versions are resolved (may prompt) before taking the lock. Everything that can fail
+    // returns here first, so staging dirs are dropped (deleted) before we exit.
+    let result = match &args.only {
+        Some(Only::Sgdk {
+            path: Some(dir), ..
+        }) => staging::lock(&data)
+            .and_then(|lock| sgdk::install_local(&data, dir, &lock))
+            .map(|_| toolchain_hint()),
+        Some(Only::Sgdk {
+            version,
+            path: None,
+            force,
+        }) => {
+            let tag = resolve_sgdk_tag(version.as_deref());
+            staging::lock(&data)
+                .and_then(|lock| sgdk::install_release(&data, &tag, *force, &lock))
+                .map(|_| toolchain_hint())
+        }
+        Some(Only::Blastem {
+            path: Some(p), ..
+        }) => staging::lock(&data).and_then(|lock| blastem::install_local(&data, p, &lock)),
+        Some(Only::Blastem {
+            version,
+            path: None,
+            force,
+        }) => {
+            let (repo, tag) = resolve_blastem(version.as_deref());
+            staging::lock(&data)
+                .and_then(|lock| blastem::install_release(&data, repo, &tag, *force, &lock))
+        }
+        None => install_all(&data, args),
+    };
+    if let Err(e) = result {
+        eprintln!("❌ {e}");
+        std::process::exit(1);
+    }
+}
+
+fn toolchain_hint() {
+    if path::toolchain_dir().is_none() && !cfg!(target_os = "windows") {
+        println!("ℹ️  The toolchain is not installed yet: run `sgdkx install` for the rest.");
+    }
 }
 
 // Idempotent install/reconfigure of the self-contained SGDK environment. Re-running is the
-// supported way to *update* (it removes the old SGDK and re-downloads the requested version).
+// supported way to *update*: SGDK and BlastEm are fetched again only when the requested
+// version differs from the installed one (or with --force). Every component is unpacked
+// beside its final place and swapped in by rename (staging.rs).
 //
 // OS difference: on Unix the gcc toolchain is a separately-cached component (reused across SGDK
 // versions, put on PATH with the `m68k-elf-` prefix); on Windows the toolchain is baked into the
 // self-contained SGDK bundle's `bin/`, so there is no separate toolchain download and no
 // `[toolchain]` entry in config.toml.
-fn install(config_dir: &Path, args: &Args) {
+fn install_all(data: &Path, args: &Args) -> Result<(), String> {
     let plat = release::platform();
 
     // Resolve versions up front (may prompt) so the rest of the flow is non-interactive.
     let sgdk_tag = resolve_sgdk_tag(args.sgdk.as_deref());
     let (blastem_repo, blastem_tag) = resolve_blastem(args.blastem.as_deref());
+    let lock = staging::lock(data)?;
 
     // 1. gcc 13 toolchain — Unix only (Windows bundles it inside the SGDK bundle's bin/).
     #[cfg(not(target_os = "windows"))]
     {
-        let toolchain_dir = config_dir.join("m68k-elf-toolchain");
-        if toolchain_dir.join("bin").is_dir() {
-            println!("✅ gcc toolchain already present: {}", toolchain_dir.display());
-        } else {
-            println!(
-                "📥 Downloading gcc {} toolchain ({})...",
-                release::TOOLCHAIN_GCC_VERSION, plat
-            );
-            let asset = format!(
-                "m68k-elf-toolchain-gcc{}-{}.tar.gz",
-                release::TOOLCHAIN_GCC_VERSION, plat
-            );
-            let url =
-                release::asset_download_url(release::TOOLCHAIN_REPO, release::TOOLCHAIN_TAG, &asset);
-            if let Err(e) = release::download_tar_gz(&url, config_dir) {
-                eprintln!("❌ failed to fetch toolchain: {e}");
-                std::process::exit(1);
-            }
-            println!("✅ gcc toolchain installed: {}", toolchain_dir.display());
-        }
+        let asset = format!(
+            "m68k-elf-toolchain-gcc{}-{}.tar.gz",
+            release::TOOLCHAIN_GCC_VERSION,
+            plat
+        );
+        let url =
+            release::asset_download_url(release::TOOLCHAIN_REPO, release::TOOLCHAIN_TAG, &asset);
+        let label = format!("gcc {} toolchain", release::TOOLCHAIN_GCC_VERSION);
+        install_once(data, "m68k-elf-toolchain", &label, &url, &lock)
+            .map_err(|e| format!("failed to fetch toolchain: {e}"))?;
     }
 
     // 1b. m68k-elf-gdb (debugger) — standalone download on every OS. Non-fatal.
     {
-        let gdb_dir = config_dir.join("m68k-elf-gdb");
-        if gdb_dir.join("bin").is_dir() {
-            println!("✅ m68k-elf-gdb already present: {}", gdb_dir.display());
-        } else {
-            println!("📥 Downloading m68k-elf-gdb {} ({})...", release::GDB_VERSION, plat);
-            let asset = format!("m68k-elf-gdb-{}-{}.tar.gz", release::GDB_VERSION, plat);
-            let url = release::asset_download_url(release::GDB_REPO, release::GDB_TAG, &asset);
-            match release::download_tar_gz(&url, config_dir) {
-                Ok(_) => println!("✅ m68k-elf-gdb installed: {}", gdb_dir.display()),
-                Err(e) => println!("⚠️  m68k-elf-gdb unavailable ({e}); `sgdkx gdb` will not work"),
-            }
+        let asset = format!("m68k-elf-gdb-{}-{}.tar.gz", release::GDB_VERSION, plat);
+        let url = release::asset_download_url(release::GDB_REPO, release::GDB_TAG, &asset);
+        let label = format!("m68k-elf-gdb {}", release::GDB_VERSION);
+        if let Err(e) = install_once(data, "m68k-elf-gdb", &label, &url, &lock) {
+            println!("⚠️  m68k-elf-gdb unavailable ({e}); `sgdkx gdb` will not work");
         }
     }
 
     // 1c. bundled minimal JRE (for rescomp/sizebnd) — all platforms; download once, reuse
-    let jre_dir = config_dir.join("jre");
-    if jre_dir.join("bin").is_dir() {
-        println!("✅ bundled JRE already present: {}", jre_dir.display());
-    } else {
-        println!("📥 Downloading bundled JRE ({})...", plat);
+    {
         let asset = format!("jre-{}.tar.gz", plat);
         let url = release::asset_download_url(release::JRE_REPO, release::JRE_TAG, &asset);
-        match release::download_tar_gz(&url, config_dir) {
-            Ok(_) => println!("✅ JRE installed: {}", jre_dir.display()),
-            Err(e) => println!("⚠️  bundled JRE unavailable ({e}); system Java will be used"),
+        if let Err(e) = install_once(data, "jre", "bundled JRE", &url, &lock) {
+            println!("⚠️  bundled JRE unavailable ({e}); system Java will be used");
         }
     }
 
-    // 2. SGDK native bundle (native tools + libmd.a/libmd_debug.a + mac68k)
-    let sgdk_dir = config_dir.join("SGDK");
-    if sgdk_dir.exists() {
-        println!("🗑️  Removing existing SGDK: {}", sgdk_dir.display());
-        fs::remove_dir_all(&sgdk_dir).expect("Failed to remove existing SGDK directory");
-    }
-    println!("📥 Downloading SGDK {} ({})...", sgdk_tag, plat);
-    let asset = format!("sgdk-{}-{}.tar.gz", sgdk_tag, plat);
-    let url = release::asset_download_url(release::SGDK_NATIVE_REPO, &sgdk_tag, &asset);
-    if let Err(e) = release::download_tar_gz(&url, config_dir) {
-        eprintln!("❌ failed to fetch SGDK {sgdk_tag}: {e}");
-        eprintln!("   (only release tags and 'master' are prebuilt; other commits are built on demand)");
-        std::process::exit(1);
-    }
-    if !sgdk_dir.join("makefile.gen").exists() {
-        eprintln!("❌ SGDK bundle missing makefile.gen — extraction problem?");
-        std::process::exit(1);
-    }
-
-    // 3. prebuilt documentation (server-side doxygen), extracted into SGDK/doc/html
-    println!("📥 Downloading SGDK documentation...");
-    let docs_asset = format!("sgdk-docs-{}.tar.gz", sgdk_tag);
-    let docs_url = release::asset_download_url(release::SGDK_NATIVE_REPO, &sgdk_tag, &docs_asset);
-    match release::download_tar_gz(&docs_url, &sgdk_dir.join("doc")) {
-        Ok(_) => println!("✅ documentation installed: {}", sgdk_dir.join("doc/html").display()),
-        Err(e) => println!("⚠️  documentation not available ({e})"),
-    }
+    // 2+3. SGDK native bundle (native tools + libmd.a/libmd_debug.a + mac68k) + its docs
+    sgdk::install_release(data, &sgdk_tag, args.force, &lock)?;
 
     // 4. native BlastEm emulator — standalone download. Non-fatal (only disables `sgdkx blastem`).
-    // Install is a side effect; the exe is later located by find_blastem, not stored in config.
-    download_blastem(config_dir, blastem_repo, &blastem_tag);
+    if let Err(e) = blastem::install_release(data, blastem_repo, &blastem_tag, args.force, &lock) {
+        eprintln!("⚠️  BlastEm not updated: {e}");
+        if blastem::find_blastem(data).is_none() {
+            eprintln!("   `sgdkx blastem` will not work until `sgdkx install blastem` succeeds.");
+        }
+    }
 
-    // config.toml records only the installed SGDK version. Every path is derived from the fixed
-    // install layout under config_dir (see path.rs), so nothing else needs to be stored.
-    write_config(config_dir, &sgdk_tag);
-    println!("✅ SGDK install complete: {}", sgdk_dir.display());
+    println!("✅ SGDK install complete: {}", data.join("SGDK").display());
+    Ok(())
+}
+
+/// Download + unpack a component that is fetched once and then reused (toolchain, gdb, JRE).
+/// The tarball's top-level folder is `name`; it is unpacked in a staging dir and moved into
+/// place only when complete, so an interrupted download never looks installed.
+fn install_once(data: &Path, name: &str, label: &str, url: &str, _lock: &Lock) -> Result<(), String> {
+    let dir = data.join(name);
+    if dir.join("bin").is_dir() {
+        println!("✅ {label} already present: {}", dir.display());
+        return Ok(());
+    }
+    println!("📥 Downloading {label} ({})...", release::platform());
+    let stage = staging::staging_for(&dir)?;
+    release::download_tar_gz(url, stage.path())?;
+    let unpacked = stage.path().join(name);
+    if !unpacked.join("bin").is_dir() {
+        return Err(format!("the archive has no {name}/bin"));
+    }
+    staging::swap_in(&unpacked, &dir, None)?;
+    println!("✅ {label} installed: {}", dir.display());
+    Ok(())
 }
 
 /// Resolve the SGDK release tag to install.
@@ -242,84 +299,4 @@ fn pick(prompt: &str, items: &[String]) -> String {
             std::process::exit(0);
         }
     }
-}
-
-/// Download a native BlastEm build into `<config>/blastem` and return its executable path.
-/// Returns None (after a warning) on any failure — BlastEm is optional.
-fn download_blastem(config_dir: &Path, repo: &str, tag: &str) -> Option<std::path::PathBuf> {
-    let plat = release::platform();
-    let install_dir = config_dir.join("blastem");
-    if install_dir.exists() {
-        let _ = fs::remove_dir_all(&install_dir);
-    }
-    if let Err(e) = fs::create_dir_all(&install_dir) {
-        eprintln!("⚠️  could not create blastem dir ({e}); `sgdkx blastem` will not work");
-        return None;
-    }
-
-    // asset prefix + archive kind per platform (asset names are version-suffixed)
-    let (prefix, is_zip) = match plat {
-        "macos-arm64" => ("BlastEm-macOS-arm64-", true),
-        "macos-x86_64" => ("BlastEm-macOS-x86_64-", true),
-        "linux-x86_64" => ("blastem-linux-x86_64-", false),
-        "linux-arm64" => ("blastem-linux-arm64-", false),
-        "windows-x86_64" => ("blastem-win64-", true),
-        other => {
-            eprintln!("⚠️  no BlastEm build for platform {other}; `sgdkx blastem` will not work");
-            return None;
-        }
-    };
-
-    println!("📥 Downloading native BlastEm {tag} from {repo} ({plat})...");
-    let url = match release::find_asset_url(repo, tag, prefix) {
-        Ok(u) => u,
-        Err(e) => {
-            eprintln!("⚠️  BlastEm unavailable ({e}); `sgdkx blastem` will not work");
-            return None;
-        }
-    };
-    let res = if is_zip {
-        release::download_zip(&url, &install_dir)
-    } else {
-        release::download_tar_gz(&url, &install_dir)
-    };
-    if let Err(e) = res {
-        eprintln!("⚠️  failed to install BlastEm ({e}); `sgdkx blastem` will not work");
-        return None;
-    }
-    match crate::commands::blastem::find_blastem(config_dir) {
-        Some(exe) => {
-            println!("✅ BlastEm installed: {}", exe.display());
-            Some(exe)
-        }
-        None => {
-            eprintln!("⚠️  BlastEm binary not found after extraction; `sgdkx blastem` will not work");
-            None
-        }
-    }
-}
-
-/// Write config.toml: the single non-derivable fact — which SGDK native-build version is
-/// installed. Every path is derived from the fixed install layout under config_dir (see
-/// path.rs), so nothing else is stored; legacy path/toolchain/jre/emulator entries written by
-/// older sgdkx versions are dropped on rewrite.
-fn write_config(config_dir: &Path, version: &str) {
-    use toml_edit::{InlineTable, Item, Value};
-    let config_path = config_dir.join("config.toml");
-    let mut doc = if config_path.exists() {
-        fs::read_to_string(&config_path)
-            .expect("config.toml read failed")
-            .parse::<DocumentMut>()
-            .expect("TOML parse failed")
-    } else {
-        DocumentMut::new()
-    };
-
-    let mut sgdk = InlineTable::new();
-    sgdk.insert("version", Value::from(version));
-    doc.insert("sgdk", Item::Value(Value::InlineTable(sgdk)));
-    for legacy in ["toolchain", "jre", "emulator"] {
-        doc.remove(legacy);
-    }
-    fs::write(&config_path, doc.to_string()).expect("Failed to write config.toml");
 }

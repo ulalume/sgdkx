@@ -177,27 +177,29 @@ pub fn asset_download_url(repo: &str, tag: &str, asset: &str) -> String {
     format!("https://github.com/{repo}/releases/download/{tag}/{asset}")
 }
 
-/// Find a release asset's download URL by name prefix (for versioned asset names).
-/// `tag` may be a concrete tag or "latest".
-pub fn find_asset_url(repo: &str, tag: &str, name_prefix: &str) -> Result<String, String> {
+/// Find a release asset's download URL by name prefix (for versioned asset names), plus the
+/// concrete tag it came from. `tag` may be a concrete tag or "latest" (resolved here).
+pub fn find_asset(repo: &str, tag: &str, name_prefix: &str) -> Result<(String, String), String> {
     let api = if tag == "latest" {
         format!("https://api.github.com/repos/{repo}/releases/latest")
     } else {
         format!("https://api.github.com/repos/{repo}/releases/tags/{tag}")
     };
     let json = http_json(&api)?;
+    let resolved = json["tag_name"].as_str().unwrap_or(tag).to_string();
     let assets = json["assets"]
         .as_array()
         .ok_or("release has no assets array")?;
     for a in assets {
         if let Some(name) = a["name"].as_str()
             && name.starts_with(name_prefix)
-                && let Some(url) = a["browser_download_url"].as_str() {
-                    return Ok(url.to_string());
-                }
+            && let Some(url) = a["browser_download_url"].as_str()
+        {
+            return Ok((url.to_string(), resolved));
+        }
     }
     Err(format!(
-        "no asset starting with '{name_prefix}' in {repo}@{tag}"
+        "no asset starting with '{name_prefix}' in {repo}@{resolved}"
     ))
 }
 
