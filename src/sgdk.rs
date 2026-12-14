@@ -34,9 +34,13 @@ pub fn version_in(dir: &Path) -> Option<String> {
 }
 
 fn describe(dir: &Path) -> String {
-    match slot::read_source(dir) {
-        Some(s) => s.to_string(),
-        None => "version not recorded".to_string(),
+    slot::read_source(dir).map_or_else(|| "version not recorded".to_string(), |s| s.to_string())
+}
+
+fn release_source(tag: String) -> Source {
+    Source::Release {
+        repo: release::SGDK_NATIVE_REPO.to_string(),
+        tag,
     }
 }
 
@@ -48,11 +52,7 @@ fn label_unrecorded(data: &Path) -> Result<(), String> {
         && slot::read_source(&active).is_none()
         && let Some(tag) = path::installed_version_in(data)
     {
-        let source = Source::Release {
-            repo: release::SGDK_NATIVE_REPO.to_string(),
-            tag,
-        };
-        slot::write_source(&active, &source)?;
+        slot::write_source(&active, &release_source(tag))?;
     }
     Ok(())
 }
@@ -83,7 +83,7 @@ pub fn install_release(data: &Path, tag: &str, force: bool, _lock: &Lock) -> Res
         return Err("SGDK bundle missing makefile.gen or bin/ — extraction problem?".to_string());
     }
 
-    // prebuilt documentation (server-side doxygen), extracted into SGDK/doc/html
+    // prebuilt doxygen docs, extracted into SGDK/doc/html
     println!("📥 Downloading SGDK documentation...");
     let docs_asset = format!("sgdk-docs-{}.tar.gz", tag);
     let docs_url = release::asset_download_url(release::SGDK_NATIVE_REPO, tag, &docs_asset);
@@ -92,11 +92,7 @@ pub fn install_release(data: &Path, tag: &str, force: bool, _lock: &Lock) -> Res
         Err(e) => println!("⚠️  documentation not available ({e})"),
     }
 
-    let source = Source::Release {
-        repo: release::SGDK_NATIVE_REPO.to_string(),
-        tag: tag.to_string(),
-    };
-    slot::write_source(&new_sgdk, &source)?;
+    slot::write_source(&new_sgdk, &release_source(tag.to_string()))?;
     s.replace(&new_sgdk)?;
     write_config(data, tag)
 }
@@ -140,9 +136,8 @@ pub fn rollback(data: &Path, _lock: &Lock) -> Result<(), String> {
     )
 }
 
-/// Write config.toml: the version of the active SGDK. Every path is derived from the fixed
-/// install layout under data_dir (see path.rs), so nothing else is stored; legacy
-/// path/toolchain/jre/emulator entries written by older sgdkx versions are dropped on rewrite.
+/// Write config.toml: `sgdk = { version = ... }` of the active SGDK. Other keys older sgdkx
+/// versions wrote (sgdk.path, toolchain, jre, emulator) are dropped.
 fn write_config(data_dir: &Path, version: &str) -> Result<(), String> {
     use toml_edit::{InlineTable, Item, Value};
     let config_path = data_dir.join("config.toml");

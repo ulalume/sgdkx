@@ -42,8 +42,20 @@ pub fn print_rows(rows: &[Row]) {
     }
 }
 
+impl Row {
+    fn new(name: &'static str, version: impl Into<String>, detail: Vec<String>) -> Row {
+        let version = version.into();
+        Row {
+            name,
+            version,
+            detail,
+        }
+    }
+}
+
+const MISSING: &str = "not installed";
+
 pub fn rows(data: &Path) -> Vec<Row> {
-    let missing = || "not installed".to_string();
     let mut rows = Vec::new();
 
     let sgdk = sgdk::slot(data);
@@ -51,11 +63,7 @@ pub fn rows(data: &Path) -> Vec<Row> {
         // An SGDK installed by an older sgdkx records its version only in config.toml.
         sgdk_row("SGDK", &sgdk.active, path::installed_version_in(data))
     } else {
-        Row {
-            name: "SGDK",
-            version: missing(),
-            detail: vec![],
-        }
+        Row::new("SGDK", MISSING, vec![])
     });
     if (sgdk.present)(&sgdk.backup) {
         let mut r = sgdk_row("SGDK previous", &sgdk.backup, None);
@@ -64,55 +72,44 @@ pub fn rows(data: &Path) -> Vec<Row> {
     }
 
     let (gcc, where_) = gcc_path(data);
-    rows.push(Row {
-        name: "toolchain",
-        version: gcc
-            .as_deref()
-            .and_then(|g| first_line(g, &["-dumpfullversion"]))
-            .map(|v| format!("gcc {v}"))
-            .unwrap_or_else(missing),
-        detail: where_.into_iter().collect(),
-    });
+    let gcc_version = gcc.and_then(|g| first_line(&g, &["-dumpfullversion"]));
+    rows.push(Row::new(
+        "toolchain",
+        gcc_version.map_or(MISSING.into(), |v| format!("gcc {v}")),
+        where_.into_iter().collect(),
+    ));
 
     let gdb = gdb::find_gdb(data);
-    rows.push(Row {
-        name: "gdb",
-        version: gdb
-            .as_deref()
-            .and_then(|g| first_line(g, &["--version"]))
-            .and_then(|l| l.split_whitespace().last().map(str::to_string))
-            .unwrap_or_else(missing),
-        detail: gdb.iter().map(|p| p.display().to_string()).collect(),
-    });
+    let gdb_version = gdb
+        .as_deref()
+        .and_then(|g| first_line(g, &["--version"]))
+        .and_then(|l| l.split_whitespace().last().map(str::to_string));
+    rows.push(Row::new(
+        "gdb",
+        gdb_version.unwrap_or_else(|| MISSING.into()),
+        gdb.iter().map(|p| p.display().to_string()).collect(),
+    ));
 
     let jre = data.join("jre");
     rows.push(if jre.join("bin").is_dir() {
-        Row {
-            name: "JRE",
-            version: java_version(&jre.join("release")).unwrap_or_else(|| "bundled".into()),
-            detail: vec![jre.display().to_string()],
-        }
+        let version = java_version(&jre.join("release")).unwrap_or_else(|| "bundled".into());
+        Row::new("JRE", version, vec![jre.display().to_string()])
+    } else if let Ok(java) = which::which("java") {
+        let detail = format!("no bundled JRE; using {}", java.display());
+        Row::new("JRE", "system", vec![detail])
     } else {
-        match which::which("java") {
-            Ok(p) => Row {
-                name: "JRE",
-                version: "system".into(),
-                detail: vec![format!("no bundled JRE; using {}", p.display())],
-            },
-            Err(_) => Row {
-                name: "JRE",
-                version: "❌ none".into(),
-                detail: vec!["no bundled JRE, no system java".into()],
-            },
-        }
+        Row::new(
+            "JRE",
+            "❌ none",
+            vec!["no bundled JRE, no system java".into()],
+        )
     });
 
     let blastem = blastem::slot(data);
-    rows.push(blastem_row("BlastEm", &blastem.active).unwrap_or(Row {
-        name: "BlastEm",
-        version: missing(),
-        detail: vec![],
-    }));
+    rows.push(
+        blastem_row("BlastEm", &blastem.active)
+            .unwrap_or_else(|| Row::new("BlastEm", MISSING, vec![])),
+    );
     if let Some(mut r) = blastem_row("BlastEm previous", &blastem.backup) {
         r.detail
             .push("`sgdkx rollback blastem` switches to it".into());
@@ -127,13 +124,8 @@ fn sgdk_row(name: &'static str, dir: &Path, unrecorded: Option<String>) -> Row {
         detail.push(s.to_string());
     }
     detail.push(dir.display().to_string());
-    Row {
-        name,
-        version: sgdk::version_in(dir)
-            .or(unrecorded)
-            .unwrap_or_else(|| "unknown".into()),
-        detail,
-    }
+    let version = sgdk::version_in(dir).or(unrecorded);
+    Row::new(name, version.unwrap_or_else(|| "unknown".into()), detail)
 }
 
 fn blastem_row(name: &'static str, dir: &Path) -> Option<Row> {
@@ -142,11 +134,12 @@ fn blastem_row(name: &'static str, dir: &Path) -> Option<Row> {
         Some(s) => s.to_string(),
         None => "source not recorded (installed by an older sgdkx or by hand)".into(),
     };
-    Some(Row {
+    let version = blastem::version_of(&exe).unwrap_or_else(|| "unknown".into());
+    Some(Row::new(
         name,
-        version: blastem::version_of(&exe).unwrap_or_else(|| "unknown".into()),
-        detail: vec![source, exe.display().to_string()],
-    })
+        version,
+        vec![source, exe.display().to_string()],
+    ))
 }
 
 /// The m68k gcc and a "where" note. Unix: the separate toolchain component; Windows: the gcc
