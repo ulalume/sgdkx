@@ -1,28 +1,23 @@
-// Acquisition helpers: detect platform, download + extract release assets from the
-// native-build repos (gcc toolchain, SGDK native bundle, BlastEm). Replaces the old
-// Wine-based flow with native binaries downloaded from GitHub Releases.
+// Platform detection and downloads of release assets from GitHub.
 
 use std::path::Path;
+use std::time::Duration;
 
-// --- component sources (pinned) ---
-// The toolchain is a separate download only on Unix; on Windows it's baked into the
-// SGDK bundle, so these three are unused there (silence the Windows-only dead_code lint).
+// Pinned component sources. The toolchain is a separate download only on Unix (on Windows it
+// is inside the SGDK bundle), hence the Windows-only dead_code allowance.
 #[cfg_attr(target_os = "windows", allow(dead_code))]
 pub const TOOLCHAIN_REPO: &str = "ulalume/m68k-toolchain-builds";
 #[cfg_attr(target_os = "windows", allow(dead_code))]
 pub const TOOLCHAIN_TAG: &str = "gcc13.2.0-1";
 #[cfg_attr(target_os = "windows", allow(dead_code))]
 pub const TOOLCHAIN_GCC_VERSION: &str = "13.2.0";
-// m68k-elf-gdb (debugger) — a standalone per-platform download on every OS (incl. Windows;
-// it is NOT a build tool, so it is not baked into the SGDK bundle like the gcc toolchain).
 pub const GDB_REPO: &str = "ulalume/m68k-toolchain-builds";
 pub const GDB_TAG: &str = "gdb16.2-1";
 pub const GDB_VERSION: &str = "16.2";
 pub const SGDK_NATIVE_REPO: &str = "ulalume/sgdk-native-builds";
-/// Patched, debug-capable BlastEm fork (GDB remote + scriptable control socket + embedded
-/// font). The default BlastEm source; builds all platforms from its own build.yml.
+/// Debug-capable BlastEm fork (GDB remote, control socket): the default.
 pub const BLASTEM_DEBUG_REPO: &str = "ulalume/blastem";
-/// Upstream BlastEm, auto-tracked nightly (unmodified). The "original" alternative.
+/// Unmodified upstream BlastEm, built nightly.
 pub const BLASTEM_NIGHTLY_REPO: &str = "ulalume/blastem-builds";
 pub const JRE_REPO: &str = "ulalume/jre-builds";
 pub const JRE_TAG: &str = "jdk21-1";
@@ -43,103 +38,97 @@ pub fn platform() -> &'static str {
     }
 }
 
-fn http_client() -> reqwest::blocking::Client {
-    reqwest::blocking::Client::builder()
+/// GET `url`; a non-success status is an error.
+fn get(url: &str) -> Result<reqwest::blocking::Response, String> {
+    let resp = reqwest::blocking::Client::builder()
         .user_agent("sgdkx")
         .build()
         .expect("failed to build HTTP client")
+        .get(url)
+        .send()
+        .map_err(|e| format!("request failed: {e}"))?;
+    if !resp.status().is_success() {
+        return Err(format!("HTTP {} for {url}", resp.status()));
+    }
+    Ok(resp)
 }
 
-/// GET a URL and parse JSON (used for the GitHub REST API), with retries.
-pub fn http_json(url: &str) -> Result<serde_json::Value, String> {
-    const ATTEMPTS: u32 = 3;
+/// Try `f` up to `attempts` times; `between(n, error)` runs after each failed try but the last.
+fn retry<T>(
+    attempts: u32,
+    f: impl Fn() -> Result<T, String>,
+    between: impl Fn(u32, &str),
+) -> Result<T, String> {
     let mut last_err = String::new();
-    for attempt in 1..=ATTEMPTS {
-        match try_json(url) {
+    for attempt in 1..=attempts {
+        match f() {
             Ok(v) => return Ok(v),
-            Err(e) => {
-                last_err = e;
-                if attempt < ATTEMPTS {
-                    std::thread::sleep(std::time::Duration::from_secs(2));
-                }
-            }
+            Err(e) => last_err = e,
+        }
+        if attempt < attempts {
+            between(attempt, &last_err);
         }
     }
-    Err(format!("{last_err} (after {ATTEMPTS} attempts)"))
+    Err(format!("{last_err} (after {attempts} attempts)"))
 }
 
-fn try_json(url: &str) -> Result<serde_json::Value, String> {
-    let resp = http_client()
-        .get(url)
-        .send()
-        .map_err(|e| format!("request failed: {e}"))?;
-    if !resp.status().is_success() {
-        return Err(format!("HTTP {} for {url}", resp.status()));
-    }
-    resp.json()
-        .map_err(|e| format!("invalid JSON from {url}: {e}"))
+/// GET a URL and parse JSON (the GitHub REST API), with retries.
+fn http_json(url: &str) -> Result<serde_json::Value, String> {
+    retry(
+        3,
+        || {
+            get(url)?
+                .json()
+                .map_err(|e| format!("invalid JSON from {url}: {e}"))
+        },
+        |_, _| std::thread::sleep(Duration::from_secs(2)),
+    )
 }
 
-/// Download `url` to the file `dest`, streaming to disk with retries (large release
-/// assets over flaky links otherwise fail with "error decoding response body").
-pub fn download_to(url: &str, dest: &Path) -> Result<(), String> {
+/// Stream `url` into the file `dest`, with retries (large assets over flaky links otherwise
+/// fail with "error decoding response body").
+fn download_to(url: &str, dest: &Path) -> Result<(), String> {
     const ATTEMPTS: u32 = 4;
-    let mut last_err = String::new();
-    for attempt in 1..=ATTEMPTS {
-        match try_download(url, dest) {
-            Ok(()) => return Ok(()),
-            Err(e) => {
-                last_err = e;
-                if attempt < ATTEMPTS {
-                    eprintln!(
-                        "  download attempt {attempt}/{ATTEMPTS} failed ({last_err}); retrying..."
-                    );
-                    std::thread::sleep(std::time::Duration::from_secs(2 * attempt as u64));
-                }
-            }
-        }
-    }
-    let _ = std::fs::remove_file(dest);
-    Err(format!("{last_err} (after {ATTEMPTS} attempts)"))
+    let download = || {
+        let mut resp = get(url)?;
+        let mut file = std::fs::File::create(dest).map_err(|e| format!("create failed: {e}"))?;
+        std::io::copy(&mut resp, &mut file).map_err(|e| format!("read failed: {e}"))?;
+        Ok(())
+    };
+    retry(ATTEMPTS, download, |attempt, e| {
+        eprintln!("  download attempt {attempt}/{ATTEMPTS} failed ({e}); retrying...");
+        std::thread::sleep(Duration::from_secs(2 * attempt as u64));
+    })
+    .inspect_err(|_| {
+        let _ = std::fs::remove_file(dest);
+    })
 }
 
-fn try_download(url: &str, dest: &Path) -> Result<(), String> {
-    let mut resp = http_client()
-        .get(url)
-        .send()
-        .map_err(|e| format!("request failed: {e}"))?;
-    if !resp.status().is_success() {
-        return Err(format!("HTTP {} for {url}", resp.status()));
-    }
-    let mut file = std::fs::File::create(dest).map_err(|e| format!("create failed: {e}"))?;
-    // stream the body to disk (low memory, fails fast on a dropped connection)
-    std::io::copy(&mut resp, &mut file).map_err(|e| format!("read failed: {e}"))?;
-    Ok(())
-}
-
-/// Extract a `.tar.gz` archive into `dest_dir` in-process (tar + flate2 crates), so no
-/// system `tar` is needed. Keeps the mode bits (exec bit on Unix), symlinks and hard links.
-pub fn extract_tar_gz(archive: &Path, dest_dir: &Path) -> Result<(), String> {
-    std::fs::create_dir_all(dest_dir).map_err(|e| e.to_string())?;
-    let file = std::fs::File::open(archive).map_err(|e| e.to_string())?;
-    let mut tar = tar::Archive::new(flate2::read::GzDecoder::new(file));
-    tar.unpack(dest_dir)
-        .map_err(|e| format!("tar extraction failed: {e}"))
-}
-
-/// Download a `.tar.gz` from `url` and extract it into `dest_dir`.
-pub fn download_tar_gz(url: &str, dest_dir: &Path) -> Result<(), String> {
+/// Download `url` into a temporary file named `*<suffix>`.
+fn download_temp(url: &str, suffix: &str) -> Result<tempfile::NamedTempFile, String> {
     let tmp = tempfile::Builder::new()
-        .suffix(".tar.gz")
+        .suffix(suffix)
         .tempfile()
         .map_err(|e| e.to_string())?;
     download_to(url, tmp.path())?;
-    extract_tar_gz(tmp.path(), dest_dir)
+    Ok(tmp)
 }
 
-/// Extract a `.zip` into `dest_dir`, preserving the executable bit on Unix.
-pub fn extract_zip(archive: &Path, dest_dir: &Path) -> Result<(), String> {
-    let file = std::fs::File::open(archive).map_err(|e| e.to_string())?;
+/// Download a `.tar.gz` and extract it into `dest_dir` in-process (no system `tar`), keeping
+/// mode bits, symlinks and hard links.
+pub fn download_tar_gz(url: &str, dest_dir: &Path) -> Result<(), String> {
+    let archive = download_temp(url, ".tar.gz")?;
+    std::fs::create_dir_all(dest_dir).map_err(|e| e.to_string())?;
+    let file = std::fs::File::open(archive.path()).map_err(|e| e.to_string())?;
+    tar::Archive::new(flate2::read::GzDecoder::new(file))
+        .unpack(dest_dir)
+        .map_err(|e| format!("tar extraction failed: {e}"))
+}
+
+/// Download a `.zip` and extract it into `dest_dir`, keeping the executable bit on Unix.
+pub fn download_zip(url: &str, dest_dir: &Path) -> Result<(), String> {
+    let archive = download_temp(url, ".zip")?;
+    let file = std::fs::File::open(archive.path()).map_err(|e| e.to_string())?;
     let mut zip = zip::ZipArchive::new(file).map_err(|e| format!("invalid zip: {e}"))?;
     std::fs::create_dir_all(dest_dir).map_err(|e| e.to_string())?;
     for i in 0..zip.len() {
@@ -163,16 +152,6 @@ pub fn extract_zip(archive: &Path, dest_dir: &Path) -> Result<(), String> {
         }
     }
     Ok(())
-}
-
-/// Download a `.zip` from `url` and extract it into `dest_dir`.
-pub fn download_zip(url: &str, dest_dir: &Path) -> Result<(), String> {
-    let tmp = tempfile::Builder::new()
-        .suffix(".zip")
-        .tempfile()
-        .map_err(|e| e.to_string())?;
-    download_to(url, tmp.path())?;
-    extract_zip(tmp.path(), dest_dir)
 }
 
 /// `https://github.com` and its API, or a stand-in server at `$SGDKX_GITHUB_URL` (tests).
