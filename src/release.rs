@@ -76,7 +76,8 @@ fn try_json(url: &str) -> Result<serde_json::Value, String> {
     if !resp.status().is_success() {
         return Err(format!("HTTP {} for {url}", resp.status()));
     }
-    resp.json().map_err(|e| format!("invalid JSON from {url}: {e}"))
+    resp.json()
+        .map_err(|e| format!("invalid JSON from {url}: {e}"))
 }
 
 /// Download `url` to the file `dest`, streaming to disk with retries (large release
@@ -90,7 +91,9 @@ pub fn download_to(url: &str, dest: &Path) -> Result<(), String> {
             Err(e) => {
                 last_err = e;
                 if attempt < ATTEMPTS {
-                    eprintln!("  download attempt {attempt}/{ATTEMPTS} failed ({last_err}); retrying...");
+                    eprintln!(
+                        "  download attempt {attempt}/{ATTEMPTS} failed ({last_err}); retrying..."
+                    );
                     std::thread::sleep(std::time::Duration::from_secs(2 * attempt as u64));
                 }
             }
@@ -274,7 +277,11 @@ pub fn list_releases_with_dates(repo: &str) -> Result<Vec<(String, String)>, Str
 fn release_dates(rels: &[Release]) -> Vec<(String, String)> {
     let days: Vec<String> = rels
         .iter()
-        .map(|r| r.body_date.clone().unwrap_or_else(|| short_date(&r.created)))
+        .map(|r| {
+            r.body_date
+                .clone()
+                .unwrap_or_else(|| short_date(&r.created))
+        })
         .collect();
     rels.iter()
         .zip(&days)
@@ -402,7 +409,10 @@ mod tests {
             rel("build-28fc3062fb67", "2026-09-05T04:19:58Z"),
         ]);
         let dates = release_dates(&parse_releases(&json).unwrap());
-        let got: Vec<(&str, &str)> = dates.iter().map(|(t, d)| (t.as_str(), d.as_str())).collect();
+        let got: Vec<(&str, &str)> = dates
+            .iter()
+            .map(|(t, d)| (t.as_str(), d.as_str()))
+            .collect();
         assert_eq!(
             got,
             [
@@ -421,7 +431,10 @@ mod tests {
         a["body"] = json!("- **Date:** 2026-12-11 19:04:53 -0800");
         b["body"] = json!("- **Date:** 2026-12-11 21:21:48 -0800");
         let dates = release_dates(&parse_releases(&json!([a, b])).unwrap());
-        assert_eq!(dates[0], ("nightly-b".to_string(), "2026-12-12 05:21 UTC".to_string()));
+        assert_eq!(
+            dates[0],
+            ("nightly-b".to_string(), "2026-12-12 05:21 UTC".to_string())
+        );
         assert_eq!(dates[1].1, "2026-12-12 03:04 UTC");
     }
 }

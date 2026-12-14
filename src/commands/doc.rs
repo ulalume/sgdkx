@@ -9,10 +9,7 @@ pub fn run() {
     let index_html = out_html.join("index.html");
 
     if out_html.exists() && out_html.is_dir() {
-        println!(
-            "📄 SGDK documentation: {}",
-            out_html.display()
-        );
+        println!("📄 SGDK documentation: {}", out_html.display());
         // index.htmlがあればブラウザで開く
         if index_html.exists() {
             #[cfg(target_os = "macos")]
@@ -41,6 +38,8 @@ pub fn run() {
     if which("doxygen").is_err() {
         println!("❗ The doxygen command was not found. Please install doxygen.");
     } else {
-        println!("❗ SGDK documentation was not found. Please run `sgdkx install` again to fetch it.");
+        println!(
+            "❗ SGDK documentation was not found. Please run `sgdkx install` again to fetch it."
+        );
     }
 }

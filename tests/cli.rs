@@ -39,7 +39,10 @@ impl Server {
     }
 
     fn put(&self, path: &str, body: impl Into<Vec<u8>>) {
-        self.files.lock().unwrap().insert(path.to_string(), body.into());
+        self.files
+            .lock()
+            .unwrap()
+            .insert(path.to_string(), body.into());
     }
 
     fn take_log(&self) -> Vec<String> {
@@ -96,8 +99,11 @@ fn tar_gz(entries: &[Entry]) -> Vec<u8> {
 fn zip(entries: &[Entry]) -> Vec<u8> {
     let mut z = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
     for (path, text, exec) in entries {
-        let opts = zip::write::SimpleFileOptions::default()
-            .unix_permissions(if *exec { 0o755 } else { 0o644 });
+        let opts = zip::write::SimpleFileOptions::default().unix_permissions(if *exec {
+            0o755
+        } else {
+            0o644
+        });
         z.start_file(path.as_str(), opts).unwrap();
         z.write_all(text.as_bytes()).unwrap();
     }
@@ -158,14 +164,30 @@ const OPEN: &str = "#!/bin/sh\necho \"$*\" >> \"$HOME/opened\"\n";
 
 fn sgdk_bundle(tag: &str) -> Vec<Entry> {
     vec![
-        entry("SGDK/makefile.gen", &format!("# makefile.gen {tag}\n"), false),
+        entry(
+            "SGDK/makefile.gen",
+            &format!("# makefile.gen {tag}\n"),
+            false,
+        ),
         entry("SGDK/bin/rescomp", "#!/bin/sh\n", true),
         entry("SGDK/lib/libmd.a", tag, false),
         entry("SGDK/inc/genesis.h", "", false),
         entry("SGDK/sample/readme.txt", "", false),
-        entry("SGDK/sample/basics/hello-world/src/main.c", "int main() {}\n", false),
-        entry("SGDK/sample/basics/hello-world/res/resources.res", "", false),
-        entry("SGDK/sample/basics/hello-world/Makefile", "# the sample's own\n", false),
+        entry(
+            "SGDK/sample/basics/hello-world/src/main.c",
+            "int main() {}\n",
+            false,
+        ),
+        entry(
+            "SGDK/sample/basics/hello-world/res/resources.res",
+            "",
+            false,
+        ),
+        entry(
+            "SGDK/sample/basics/hello-world/Makefile",
+            "# the sample's own\n",
+            false,
+        ),
         entry("SGDK/sample/game/demo/src/main.c", "", false),
         entry("SGDK/sample/game/demo/inc/game.h", "", false),
     ]
@@ -192,7 +214,11 @@ fn publish(s: &Server) {
         &format!("/ulalume/jre-builds/releases/download/jdk21-1/jre-{p}.tar.gz"),
         tar_gz(&[
             entry("jre/bin/java", "#!/bin/sh\n", true),
-            entry("jre/release", "IMPLEMENTOR=\"x\"\nJAVA_VERSION=\"21.0.11\"\n", false),
+            entry(
+                "jre/release",
+                "IMPLEMENTOR=\"x\"\nJAVA_VERSION=\"21.0.11\"\n",
+                false,
+            ),
         ]),
     );
 
@@ -209,7 +235,10 @@ fn publish(s: &Server) {
     );
     for tag in ["master-bbbb", "master-aaaa", "v2.11"] {
         let dl = format!("/{sgdk}/releases/download/{tag}");
-        s.put(&format!("{dl}/sgdk-{tag}-{p}.tar.gz"), tar_gz(&sgdk_bundle(tag)));
+        s.put(
+            &format!("{dl}/sgdk-{tag}-{p}.tar.gz"),
+            tar_gz(&sgdk_bundle(tag)),
+        );
         if tag != "v2.11" {
             s.put(
                 &format!("{dl}/sgdk-docs-{tag}.tar.gz"),
@@ -228,7 +257,11 @@ fn publish(s: &Server) {
         s.put(
             &dl,
             zip(&[
-                entry("BlastEm.app/Contents/MacOS/blastem", &fake_blastem(version), true),
+                entry(
+                    "BlastEm.app/Contents/MacOS/blastem",
+                    &fake_blastem(version),
+                    true,
+                ),
                 entry("BlastEm.app/Contents/Resources/default.cfg", "", false),
                 entry("__MACOSX/BlastEm.app/Contents/MacOS/blastem", "", false),
             ]),
@@ -241,7 +274,10 @@ fn publish(s: &Server) {
             ],
         })
         .to_string();
-        s.put(&format!("/api/repos/{repo}/releases/tags/{tag}"), release.clone());
+        s.put(
+            &format!("/api/repos/{repo}/releases/tags/{tag}"),
+            release.clone(),
+        );
         if tag != "build-000" {
             s.put(&format!("/api/repos/{repo}/releases/latest"), release);
         }
@@ -429,7 +465,11 @@ fn list(base: &Path, dir: &Path, out: &mut Vec<String>) {
             out.push(format!("{rel}/"));
             list(base, &p, out);
         } else {
-            let exec = if meta.permissions().mode() & 0o111 != 0 { " *" } else { "" };
+            let exec = if meta.permissions().mode() & 0o111 != 0 {
+                " *"
+            } else {
+                ""
+            };
             out.push(format!("{rel}{exec}"));
             let text = fs::read(&p).unwrap();
             if !text.is_empty() && text.len() < 400 && !rel.ends_with("blastem") && exec.is_empty()
@@ -579,7 +619,11 @@ fn install_failures() {
     let asset = format!("{}build-111.zip", blastem_asset_prefix());
     e.server.put(
         &format!("/ulalume/blastem/releases/download/build-111/{asset}"),
-        zip(&[entry("BlastEm.app/Contents/MacOS/blastem", "#!/bin/sh\nexit 1\n", true)]),
+        zip(&[entry(
+            "BlastEm.app/Contents/MacOS/blastem",
+            "#!/bin/sh\nexit 1\n",
+            true,
+        )]),
     );
     e.run(&["install", "blastem", "build-000"]);
     e.run(&["install", "blastem", "build-111"]);
@@ -594,12 +638,18 @@ fn install_missing_optional_components() {
     let mut e = Env::new();
     let p = plat();
     for path in [
-        format!("/ulalume/m68k-toolchain-builds/releases/download/gdb16.2-1/m68k-elf-gdb-16.2-{p}.tar.gz"),
+        format!(
+            "/ulalume/m68k-toolchain-builds/releases/download/gdb16.2-1/m68k-elf-gdb-16.2-{p}.tar.gz"
+        ),
         format!("/ulalume/jre-builds/releases/download/jdk21-1/jre-{p}.tar.gz"),
     ] {
         e.server.put(&path, tar_gz(&[entry("other/x", "", false)]));
     }
-    e.server.files.lock().unwrap().remove("/api/repos/ulalume/blastem/releases/latest");
+    e.server
+        .files
+        .lock()
+        .unwrap()
+        .remove("/api/repos/ulalume/blastem/releases/latest");
     e.run(&["install", "-s", "v2.11"]);
     e.requests();
     e.tree(&e.data());
@@ -613,7 +663,14 @@ fn local_builds() {
     let w = e.work();
     local_sgdk(&w.join("my-sgdk"), false);
     write_exec(&w.join("blastem-src/blastem"), &fake_blastem("local-1"));
-    for f in ["default.cfg", "rom.db", "blastem.c", "libSDL2.dylib", "shaders/crt.glsl", "obj/vdp.o"] {
+    for f in [
+        "default.cfg",
+        "rom.db",
+        "blastem.c",
+        "libSDL2.dylib",
+        "shaders/crt.glsl",
+        "obj/vdp.o",
+    ] {
         write(&w.join("blastem-src").join(f), "x");
     }
     write(&w.join("README"), "not a program");

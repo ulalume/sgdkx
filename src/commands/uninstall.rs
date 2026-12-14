@@ -52,7 +52,10 @@ pub fn run(args: &Args) {
         fs::remove_dir_all(&config_dir).expect("Failed to remove config directory");
         println!("✅ SGDK environment and configuration removed");
     } else {
-        println!("⚠️  Nothing to remove (no install found at {})", config_dir.display());
+        println!(
+            "⚠️  Nothing to remove (no install found at {})",
+            config_dir.display()
+        );
     }
 }
 
@@ -85,8 +88,14 @@ fn remove_known_entries(dir: &Path) {
     // Drop the folder itself only if nothing else is in it.
     let _ = fs::remove_dir(dir);
     if removed == 0 {
-        println!("⚠️  Nothing to remove (no install found at {})", dir.display());
+        println!(
+            "⚠️  Nothing to remove (no install found at {})",
+            dir.display()
+        );
     } else {
-        println!("✅ SGDK environment and configuration removed from {}", dir.display());
+        println!(
+            "✅ SGDK environment and configuration removed from {}",
+            dir.display()
+        );
     }
 }

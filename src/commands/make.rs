@@ -15,12 +15,10 @@ pub struct Args {
 /// those directories on PATH yourself.
 pub fn run(args: &Args) {
     let argv: Vec<&str> = args.args.iter().map(String::as_str).collect();
-    let status = make_command(&argv)
-        .status()
-        .unwrap_or_else(|e| {
-            eprintln!("❌ failed to run make: {e}");
-            std::process::exit(1);
-        });
+    let status = make_command(&argv).status().unwrap_or_else(|e| {
+        eprintln!("❌ failed to run make: {e}");
+        std::process::exit(1);
+    });
     std::process::exit(status.code().unwrap_or(1));
 }
 
