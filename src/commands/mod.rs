@@ -11,6 +11,8 @@ pub mod rollback;
 pub mod uninstall;
 pub mod versions;
 
+use std::path::Path;
+
 /// Interactive single-select with the first item preselected; returns the chosen index.
 /// Esc prints "Cancelled." and exits.
 pub fn pick(prompt: &str, items: &[impl ToString]) -> usize {
@@ -25,4 +27,13 @@ pub fn pick(prompt: &str, items: &[impl ToString]) -> usize {
         println!("Cancelled.");
         std::process::exit(0);
     })
+}
+
+/// Run `exe` with `args` as given and exit with its exit code (1 if it has none).
+pub fn exec(exe: &Path, args: &[String], what: &str) -> ! {
+    let status = std::process::Command::new(exe)
+        .args(args)
+        .status()
+        .unwrap_or_else(|e| panic!("Failed to run {what}: {e:?}"));
+    std::process::exit(status.code().unwrap_or(1));
 }

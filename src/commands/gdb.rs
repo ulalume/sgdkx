@@ -1,7 +1,6 @@
 use crate::path;
 use clap::Parser;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 #[derive(Parser)]
 pub struct Args {
@@ -10,25 +9,16 @@ pub struct Args {
     args: Vec<String>,
 }
 
-/// Thin wrapper: locate the m68k gdb and exec it with the given args verbatim
-/// (e.g. `sgdkx gdb out/rom.out`).
+/// `sgdkx gdb`: run the installed m68k-elf-gdb with the given args.
 pub fn run(args: &Args) {
-    let exe = match find_gdb(&path::config_dir()) {
-        Some(p) => p,
-        None => {
-            eprintln!("❌ m68k-elf-gdb not found. Run `sgdkx install` to download it.");
-            std::process::exit(1);
-        }
+    let Some(exe) = find_gdb(&path::config_dir()) else {
+        eprintln!("❌ m68k-elf-gdb not found. Run `sgdkx install` to download it.");
+        std::process::exit(1);
     };
-    let status = Command::new(&exe)
-        .args(&args.args)
-        .status()
-        .expect("Failed to run m68k-elf-gdb");
-    std::process::exit(status.code().unwrap_or(1));
+    super::exec(&exe, &args.args, "m68k-elf-gdb");
 }
 
-/// Locate the m68k gdb downloaded by `sgdkx install`:
-/// `<config>/m68k-elf-gdb/bin/m68k-elf-gdb[.exe]` (a standalone download on every OS).
+/// `<config>/m68k-elf-gdb/bin/m68k-elf-gdb[.exe]`, if present.
 pub fn find_gdb(config_dir: &Path) -> Option<PathBuf> {
     let exe_name = if cfg!(target_os = "windows") {
         "m68k-elf-gdb.exe"

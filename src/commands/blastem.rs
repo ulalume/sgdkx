@@ -15,20 +15,13 @@ pub struct Args {
     args: Vec<String>,
 }
 
-/// Thin wrapper: locate the bundled BlastEm and exec it with the given args verbatim.
+/// `sgdkx blastem`: run the installed BlastEm with the given args.
 pub fn run(args: &Args) {
-    let exe = match find_blastem(&path::config_dir()) {
-        Some(p) => p,
-        None => {
-            eprintln!("BlastEm not found. Please run `sgdkx install blastem` first.");
-            std::process::exit(1);
-        }
+    let Some(exe) = find_blastem(&path::config_dir()) else {
+        eprintln!("BlastEm not found. Please run `sgdkx install blastem` first.");
+        std::process::exit(1);
     };
-    let status = Command::new(&exe)
-        .args(&args.args)
-        .status()
-        .expect("Failed to run BlastEm");
-    std::process::exit(status.code().unwrap_or(1));
+    super::exec(&exe, &args.args, "BlastEm");
 }
 
 /// `<data>/blastem` (the one `sgdkx blastem` runs, and that tools find by searching

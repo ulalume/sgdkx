@@ -1,4 +1,4 @@
-use clap::{Parser, Subcommand};
+use clap::{CommandFactory, Parser, Subcommand};
 
 mod commands;
 mod path;
@@ -6,23 +6,14 @@ mod release;
 mod sgdk;
 mod slot;
 mod staging;
-use commands::blastem;
-use commands::compile_commands;
-use commands::doc;
-use commands::doctor;
-use commands::gdb;
-use commands::install;
-use commands::make;
-use commands::new;
-use commands::open;
-use commands::rollback;
-use commands::uninstall;
-use commands::versions;
+use commands::{
+    blastem, compile_commands, doc, doctor, gdb, install, make, new, open, rollback, uninstall,
+    versions,
+};
 
 /// One-command native SGDK dev environment. Unofficial, cross-platform CLI.
 #[derive(Parser)]
-#[command(name = "sgdkx")]
-#[command(version = env!("CARGO_PKG_VERSION"))]
+#[command(name = "sgdkx", version)]
 struct Cli {
     #[command(subcommand)]
     command: Option<Commands>,
@@ -67,25 +58,20 @@ enum Commands {
 }
 
 fn main() {
-    let cli = Cli::parse();
-
-    match &cli.command {
-        Some(cmd) => match cmd {
-            Commands::Install(args) => install::run(args),
-            Commands::Rollback(args) => rollback::run(args),
-            Commands::New(args) => new::run(args),
-            Commands::Make(args) => make::run(args),
-            Commands::Blastem(args) => blastem::run(args),
-            Commands::Gdb(args) => gdb::run(args),
-            Commands::CompileCommands(args) => compile_commands::run(args),
-            Commands::Versions => versions::run(),
-            Commands::Doc => doc::run(),
-            Commands::Open(args) => open::run(args),
-            Commands::Uninstall(args) => uninstall::run(args),
-        },
+    match Cli::parse().command {
+        Some(Commands::Install(args)) => install::run(&args),
+        Some(Commands::Rollback(args)) => rollback::run(&args),
+        Some(Commands::New(args)) => new::run(&args),
+        Some(Commands::Make(args)) => make::run(&args),
+        Some(Commands::Blastem(args)) => blastem::run(&args),
+        Some(Commands::Gdb(args)) => gdb::run(&args),
+        Some(Commands::CompileCommands(args)) => compile_commands::run(&args),
+        Some(Commands::Versions) => versions::run(),
+        Some(Commands::Doc) => doc::run(),
+        Some(Commands::Open(args)) => open::run(&args),
+        Some(Commands::Uninstall(args)) => uninstall::run(&args),
         None => {
-            // No subcommand: print help (via clap, no subprocess) then the doctor check.
-            use clap::CommandFactory;
+            // help, then the environment check
             let _ = Cli::command().print_help();
             println!();
             doctor::run();
