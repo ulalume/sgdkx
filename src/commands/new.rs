@@ -1,3 +1,4 @@
+use crate::path;
 use clap::Parser;
 use std::fs;
 use std::io::IsTerminal;
@@ -14,49 +15,61 @@ pub struct Args {
 }
 
 pub fn run(args: &Args) {
-    let name: &str = args.name.as_str();
-
-    if !crate::path::is_installed() {
+    let name = args.name.as_str();
+    if !path::is_installed() {
         eprintln!("❌ SGDK not installed. Please run `sgdkx install` first.");
         std::process::exit(1);
     }
-    let sgdk_path = crate::path::sgdk_dir();
-
-    let dest_path = Path::new(name);
-    if dest_path.exists() {
+    let dest = Path::new(name);
+    if dest.exists() {
         eprintln!("❌ '{}' already exists.", name);
         std::process::exit(1);
     }
-
-    // テンプレート選択（--template 指定 / TTYで対話 / 非TTYはエラー）
-    let template_path = select_template(&sgdk_path, args.template.as_deref());
+    let template = select_template(&path::sgdk_dir(), args.template.as_deref());
 
     println!("📁 Creating project from SGDK template: '{}'", name);
-
     let mut opts = fs_extra::dir::CopyOptions::new();
     opts.copy_inside = true;
-    fs_extra::dir::copy(&template_path, dest_path, &opts).expect("Template copy failed");
-
+    fs_extra::dir::copy(&template, dest, &opts).expect("Template copy failed");
     println!("✅ Project '{}' created!", name);
 
-    // Create .clangd configuration file
-    create_clangd_config(dest_path);
+    println!("📄 Creating .clangd configuration file...");
+    fs::write(dest.join(".clangd"), include_str!("../templates/clangd.yaml"))
+        .expect("Failed to create .clangd file");
+    println!("✅ .clangd configuration file created");
 
-    // Create .vscode/c_cpp_properties.json
-    create_vscode_config(dest_path);
+    // cpptools: gnu17, gcc-x86 (ILP32 like m68k), the bundled gcc for its system headers, and
+    // the SGDK include dirs for files not in compile_commands.json (e.g. res/*.h).
+    println!("📄 Creating .vscode/c_cpp_properties.json...");
+    let vscode = dest.join(".vscode");
+    fs::create_dir_all(&vscode).expect("Failed to create .vscode directory");
+    fs::write(
+        vscode.join("c_cpp_properties.json"),
+        include_str!("../templates/c_cpp_properties.json"),
+    )
+    .expect("Failed to create c_cpp_properties.json");
+    println!("✅ VS Code C++ configuration file created");
 
-    // Create .vscode/launch.json + tasks.json (source-level gdb debugging)
-    create_vscode_debug_config(dest_path);
+    // F5 builds a -O0 debug ROM, starts `sgdkx blastem -D` as a gdb server and attaches gdb.
+    println!("📄 Creating .vscode/launch.json + tasks.json (gdb debugging)...");
+    fs::write(vscode.join("launch.json"), include_str!("../templates/launch.json"))
+        .expect("Failed to create launch.json");
+    fs::write(vscode.join("tasks.json"), include_str!("../templates/tasks.json"))
+        .expect("Failed to create tasks.json");
+    println!("✅ VS Code debug configuration created (gdb via patched BlastEm)");
 
-    // Create .gitignore
-    create_gitignore(dest_path);
+    println!("📄 Creating .gitignore file...");
+    fs::write(dest.join(".gitignore"), include_str!("../templates/gitignore"))
+        .expect("Failed to create .gitignore file");
+    println!("✅ .gitignore file created");
 
-    // Create the Makefile (portable + committable; `sgdkx make` sets GDK + the toolchain PATH)
-    create_makefile(dest_path);
+    // No machine-specific paths: `GDK ?=` defaults to ~/.sgdkx/data/SGDK; `sgdkx make` sets it.
+    println!("📄 Creating Makefile...");
+    fs::write(dest.join("Makefile"), include_str!("../templates/Makefile"))
+        .expect("Failed to create Makefile");
+    println!("✅ Makefile created");
 
-    // Generate compile_commands.json (no external compiledb dependency).
-    // base_make_command sets up PATH so `make -nwB` resolves (esp. on Windows).
-    generate_compile_commands(dest_path);
+    generate_compile_commands(dest);
 }
 
 /// Collect every template (a dir under SGDK/sample containing `src/`), keyed by its path
@@ -139,9 +152,7 @@ fn select_template(sgdk_path: &Path, explicit: Option<&str>) -> PathBuf {
     }
 }
 
-/// Generate compile_commands.json by parsing `make -nwB` output (a make dry-run),
-/// so clangd / IntelliSense work without an external `compiledb` dependency.
-/// The compile flags are deterministic (from SGDK's common.mk).
+/// Write compile_commands.json from a `make -nwB` dry run (no external `compiledb`).
 pub fn generate_compile_commands(project_path: &Path) {
     println!("🔧 Generating compile_commands.json...");
 
@@ -162,14 +173,9 @@ pub fn generate_compile_commands(project_path: &Path) {
         .unwrap_or_else(|_| project_path.to_path_buf());
     let dir_str = dir.to_string_lossy().replace(r"\\?\", "");
 
-    // Make the generated compile_commands self-contained: rewrite the build's bare
-    // `m68k-elf-gcc` to the bundled toolchain's absolute path. cpptools/clangd read the command
-    // directly to find the compiler's system headers (e.g. <stdint.h>) + intrinsics; a bare name
-    // isn't resolvable because the toolchain isn't on the global PATH (it's only added during
-    // `sgdkx make`). On Windows SGDK's CC is already an absolute $(BIN)/gcc — no bare token to
-    // rewrite. compile_commands.json is gitignored + regenerated per machine, so an absolute path
-    // is fine (it already carries absolute -isystem paths).
-    let abs_cc: Option<String> = crate::path::toolchain_dir().map(|tc| {
+    // A bare `m68k-elf-gcc` becomes the bundled toolchain's absolute path, so clangd/cpptools
+    // can run it without the toolchain on PATH. (On Windows CC is already absolute.)
+    let abs_cc: Option<String> = path::toolchain_dir().map(|tc| {
         tc.join("bin")
             .join("m68k-elf-gcc")
             .to_string_lossy()
@@ -179,13 +185,11 @@ pub fn generate_compile_commands(project_path: &Path) {
     let mut entries: Vec<serde_json::Value> = Vec::new();
     for line in stdout.lines() {
         let line = line.trim();
-        // keep real C compiles: gcc with `-c <src.c>`, excluding dependency-gen (`-E`)
+        // C compiles only (`gcc ... -c <src.c> -o <obj>`), not dependency passes (`-E`)
         if !(line.contains("gcc") && line.contains(" -c ") && !line.contains(" -E")) {
             continue;
         }
-        // The SGDK compile rule is `... -c <src> -o <obj>`. Take the argument BETWEEN ` -c `
-        // and ` -o ` so source paths containing spaces survive (split_whitespace would shatter
-        // them and capture only the first fragment).
+        // the source is everything between ` -c ` and ` -o ` (it may contain spaces)
         let file = match line
             .split_once(" -c ")
             .and_then(|(_, rest)| rest.split_once(" -o "))
@@ -194,7 +198,6 @@ pub fn generate_compile_commands(project_path: &Path) {
             Some(f) if f.ends_with(".c") => f,
             _ => continue,
         };
-        // absolute-ize a leading bare `m68k-elf-gcc` token (see abs_cc above)
         let command = abs_cc
             .as_deref()
             .and_then(|abs| line.strip_prefix("m68k-elf-gcc ").map(|rest| format!("{abs} {rest}")))
@@ -215,288 +218,4 @@ pub fn generate_compile_commands(project_path: &Path) {
         Ok(_) => println!("✅ compile_commands.json generated ({} entries)", entries.len()),
         Err(e) => eprintln!("⚠️  failed to write compile_commands.json: {}", e),
     }
-}
-
-pub fn create_clangd_config(project_path: &Path) {
-    println!("📄 Creating .clangd configuration file...");
-
-    let clangd_content = r#"# Configuration for using clangd with SGDK projects in Zed Editor (adjustments for GCC-based code)
-CompileFlags:
-  Add:
-    - '-DSGDK_GCC'
-    - '-include'
-    - 'types.h'
-    - '-std=gnu17'
-  Remove:
-    - '-ffat-lto-objects'
-    - '-externally_visible'
-    - '-f*'
-    - '-m68000'
-Diagnostics:
-  Suppress:
-    - 'main_arg_wrong'
-    - '-Wunknown-attributes'
-"#;
-
-    let clangd_path = project_path.join(".clangd");
-    fs::write(clangd_path, clangd_content).expect("Failed to create .clangd file");
-    println!("✅ .clangd configuration file created");
-}
-
-pub fn create_vscode_config(project_path: &Path) {
-    println!("📄 Creating .vscode/c_cpp_properties.json...");
-
-    let vscode_dir = project_path.join(".vscode");
-    if !vscode_dir.exists() {
-        fs::create_dir_all(&vscode_dir).expect("Failed to create .vscode directory");
-    }
-
-    // cStandard: SGDK builds with gcc's default (no -std) = gnu17 (C17 + GNU extensions) and
-    //   relies on -fms-extensions/statement-exprs, so `gnu17` (not `c17`) avoids false squiggles.
-    // intelliSenseMode: m68k is ILP32 (int/long/pointer = 4 bytes); `gcc-x86` matches those sizes
-    //   far better than `gcc-x64` (8-byte pointers). cpptools has no m68k mode; for files in
-    //   compile_commands.json the real m68k-elf-gcc invocation is used regardless.
-    // includePath/defines: fallback for files NOT in compile_commands.json — notably the
-    //   rescomp-generated res/*.h, which `#include <genesis.h>` ($GDK/inc): without it cpptools
-    //   shows "cannot open source file genesis.h".
-    // compilerPath: the bundled m68k-elf-gcc. cpptools needs an explicit compiler to query for
-    //   the toolchain system headers + intrinsics (e.g. <stdint.h>'s uint8_t); without it, even
-    //   .c files in compile_commands.json get "identifier uint8_t is undefined" (the compile
-    //   command names a bare `m68k-elf-gcc`, which cpptools won't run on its own). This is the
-    //   macOS/Linux toolchain path; on Windows gcc lives in SGDK/bin and compile_commands carries
-    //   its absolute path, so a stale path here is only a harmless warning. Home-relative.
-    let cpp_properties_content = r#"{
-    "configurations": [
-      {
-        "name": "sgdk",
-        "compileCommands": "${workspaceFolder}/compile_commands.json",
-        "compilerPath": "${userHome}/.sgdkx/data/m68k-elf-toolchain/bin/m68k-elf-gcc",
-        "cStandard": "gnu17",
-        "intelliSenseMode": "gcc-x86",
-        "includePath": [
-          "${workspaceFolder}/**",
-          "${userHome}/.sgdkx/data/SGDK/inc",
-          "${userHome}/.sgdkx/data/SGDK/res"
-        ],
-        "defines": [ "SGDK_GCC" ]
-      }
-    ],
-    "version": 4
-}
-"#;
-
-    let cpp_properties_path = vscode_dir.join("c_cpp_properties.json");
-    fs::write(cpp_properties_path, cpp_properties_content)
-        .expect("Failed to create c_cpp_properties.json");
-    println!("✅ VS Code C++ configuration file created");
-}
-
-/// Write VS Code source-level debug configs (launch.json + tasks.json).
-///
-/// Portable & committable: paths are home-relative (`${userHome}`) and BlastEm is
-/// launched via `sgdkx blastem`, so there are no machine-specific paths. tasks.json
-/// builds a -O0 debug ROM (so breakpoints/locals are reliable — see the OPT note in
-/// the Makefile), starts BlastEm as a gdb server on localhost:1234, and launch.json
-/// connects via gdb. The default configs link the lean libmd.a (debug your own code,
-/// small ROM); the "+ SGDK source" config rebuilds with SGDK_DEBUG=1 and, via
-/// sourceFileMap / `set substitute-path` remapping SGDK's CI build path (baked into
-/// libmd_debug.a) to the local install, lets you step into SGDK source too.
-///
-/// Requires the gdb-capable BlastEm — the patched build that honors `-D` and
-/// BLASTEM_GDB_PORT. `sgdkx install` provides it; if your BlastEm predates gdb
-/// support, update it (otherwise F5 connects to nothing).
-pub fn create_vscode_debug_config(project_path: &Path) {
-    println!("📄 Creating .vscode/launch.json + tasks.json (gdb debugging)...");
-
-    let vscode_dir = project_path.join(".vscode");
-    if !vscode_dir.exists() {
-        fs::create_dir_all(&vscode_dir).expect("Failed to create .vscode directory");
-    }
-
-    // gdb (m68k-elf-gdb) is launched directly by cppdbg, so it needs a real path;
-    // BlastEm goes through `sgdkx blastem` so we don't hardcode its location.
-    // The sourceFileMap "from" is the fixed path where sgdk-native-builds compiles
-    // SGDK in CI; "to" is the local install. If CI ever moves, this just falls back
-    // to "no source" (harmless).
-    let launch_json = r#"{
-  // Source-level debugging of the ROM in (patched) BlastEm via m68k-elf-gdb.
-  // Set breakpoints in src/*.c, press F5, then Continue (▶) to reach them.
-  // Drive with breakpoints + Continue; don't "Step Over" the SYS_doVBlankProcess()
-  // line (frame-sync; use Continue). Pick a config from the Run and Debug dropdown:
-  //   "Debug ROM (BlastEm)"               debug your own code (lean libmd.a; small/fast)
-  //   "Debug ROM (BlastEm) + SGDK source" also step into SGDK functions (SGDK_DEBUG=1)
-  "version": "0.2.0",
-  "configurations": [
-    {
-      "name": "Debug ROM (BlastEm)",
-      "type": "cppdbg",
-      "request": "launch",
-      "program": "${workspaceFolder}/out/debug/rom.out",
-      "cwd": "${workspaceFolder}",
-      "MIMode": "gdb",
-      "miDebuggerPath": "${userHome}/.sgdkx/data/m68k-elf-gdb/bin/m68k-elf-gdb",
-      "miDebuggerServerAddress": "localhost:1234",
-      "stopAtConnect": false,
-      "externalConsole": false,
-      "preLaunchTask": "blastem-gdb",
-      "sourceFileMap": {
-        "/Users/runner/work/sgdk-native-builds/sgdk-native-builds/SGDK": "${userHome}/.sgdkx/data/SGDK"
-      },
-      "setupCommands": [
-        { "description": "break at main", "text": "-break-insert main", "ignoreFailures": true }
-      ]
-    },
-    {
-      "name": "Debug ROM (BlastEm) + SGDK source",
-      "type": "cppdbg",
-      "request": "launch",
-      "program": "${workspaceFolder}/out/debug/rom.out",
-      "cwd": "${workspaceFolder}",
-      "MIMode": "gdb",
-      "miDebuggerPath": "${userHome}/.sgdkx/data/m68k-elf-gdb/bin/m68k-elf-gdb",
-      "miDebuggerServerAddress": "localhost:1234",
-      "stopAtConnect": false,
-      "externalConsole": false,
-      "preLaunchTask": "blastem-gdb-sgdk",
-      "sourceFileMap": {
-        "/Users/runner/work/sgdk-native-builds/sgdk-native-builds/SGDK": "${userHome}/.sgdkx/data/SGDK"
-      },
-      "setupCommands": [
-        { "description": "break at main", "text": "-break-insert main", "ignoreFailures": true }
-      ]
-    }
-  ]
-}
-"#;
-
-    let tasks_json = r#"{
-  // build-debug      : -O0 debug ROM with DWARF, lean libmd.a (debug your code; small ROM).
-  // build-debug-sgdk : same + SGDK_DEBUG=1 -> libmd_debug.a, so you can step into SGDK
-  //                    source too (larger ROM, slower link; needs SGDK >= 2.10).
-  // blastem-gdb[-sgdk] : run the patched BlastEm as a gdb server on TCP localhost:1234 after
-  //   the matching build. Blocks until the debugger connects; SDL_AUDIODRIVER=dummy +
-  //   BLASTEM_NO_GUI keep headless launches from stalling on a CoreAudio error dialog.
-  "version": "2.0.0",
-  "tasks": [
-    {
-      "label": "build-debug",
-      "type": "shell",
-      "command": "sgdkx make clean-debug && sgdkx make debug OPT=-O0",
-      "options": { "cwd": "${workspaceFolder}" },
-      "group": "build",
-      "problemMatcher": ["$gcc"]
-    },
-    {
-      "label": "build-debug-sgdk",
-      "type": "shell",
-      "command": "sgdkx make clean-debug && sgdkx make debug OPT=-O0 SGDK_DEBUG=1",
-      "options": { "cwd": "${workspaceFolder}" },
-      "group": "build",
-      "problemMatcher": ["$gcc"]
-    },
-    {
-      "label": "blastem-gdb",
-      "type": "shell",
-      "command": "sgdkx",
-      "args": ["blastem", "${workspaceFolder}/out/debug/rom.bin", "-D"],
-      "options": {
-        "env": {
-          "BLASTEM_GDB_PORT": "1234",
-          "BLASTEM_NO_GUI": "1",
-          "SDL_AUDIODRIVER": "dummy"
-        }
-      },
-      "dependsOn": "build-debug",
-      "isBackground": true,
-      "problemMatcher": {
-        "pattern": { "regexp": "^____no_problems____$" },
-        "background": {
-          "activeOnStart": true,
-          "beginsPattern": ".",
-          "endsPattern": "Waiting for GDB connection"
-        }
-      }
-    },
-    {
-      "label": "blastem-gdb-sgdk",
-      "type": "shell",
-      "command": "sgdkx",
-      "args": ["blastem", "${workspaceFolder}/out/debug/rom.bin", "-D"],
-      "options": {
-        "env": {
-          "BLASTEM_GDB_PORT": "1234",
-          "BLASTEM_NO_GUI": "1",
-          "SDL_AUDIODRIVER": "dummy"
-        }
-      },
-      "dependsOn": "build-debug-sgdk",
-      "isBackground": true,
-      "problemMatcher": {
-        "pattern": { "regexp": "^____no_problems____$" },
-        "background": {
-          "activeOnStart": true,
-          "beginsPattern": ".",
-          "endsPattern": "Waiting for GDB connection"
-        }
-      }
-    }
-  ]
-}
-"#;
-
-    fs::write(vscode_dir.join("launch.json"), launch_json).expect("Failed to create launch.json");
-    fs::write(vscode_dir.join("tasks.json"), tasks_json).expect("Failed to create tasks.json");
-    println!("✅ VS Code debug configuration created (gdb via patched BlastEm)");
-}
-
-pub fn create_gitignore(project_path: &Path) {
-    println!("📄 Creating .gitignore file...");
-
-    // Makefile is now portable (no personal paths) and meant to be committed, so it is NOT
-    // ignored. compile_commands.json holds absolute compile commands -> still ignored
-    // (regenerate with `sgdkx compile-commands`).
-    let gitignore_content = r#"/compile_commands.json
-/.cache
-/out
-/res/**/*.h
-/res/**/*.rs
-"#;
-
-    let gitignore_path = project_path.join(".gitignore");
-    fs::write(gitignore_path, gitignore_content).expect("Failed to create .gitignore file");
-    println!("✅ .gitignore file created");
-}
-
-/// Write the project Makefile. It carries no machine-specific paths — `GDK ?=` defaults to the
-/// unified `~/.sgdkx/data` install and `sgdkx make` sets `GDK` + the build-tool PATH, so the
-/// same file builds on every platform.
-pub fn create_makefile(project_path: &Path) {
-    println!("📄 Creating Makefile...");
-
-    let makefile_content = r#"# SGDK project Makefile — generated by sgdkx.
-#
-#   sgdkx make                    # build (release)
-#   sgdkx make debug              # debug build: -O0 + symbols, lean libmd.a
-#   sgdkx make debug OPT=-Og      # debug build, lighter optimization
-#   sgdkx make debug SGDK_DEBUG=1 # also step into SGDK source (needs SGDK >= 2.10)
-#   sgdkx make clean              # remove build artifacts
-GDK ?= $(HOME)/.sgdkx/data/SGDK
-include $(GDK)/makefile.gen
-
-# Tune `make debug` for source-level debugging (SGDK's debug build is -O1 +
-# libmd_debug.a): -O0 keeps stepping/locals reliable; the lean libmd.a debugs your
-# code only and keeps the ROM small (SGDK_DEBUG=1 to step into SGDK instead).
-# Switching OPT/SGDK_DEBUG needs `make clean-debug` (make keys on timestamps).
-ifeq ($(BUILD_TYPE),debug)
-OPT ?= -O0
-override CFLAGS := $(filter-out -O1,$(CFLAGS)) $(OPT)
-ifndef SGDK_DEBUG
-override LIBMD := $(LIB)/libmd.a
-endif
-endif
-"#;
-
-    let makefile_path = project_path.join("Makefile");
-    fs::write(makefile_path, makefile_content).expect("Failed to create Makefile");
-    println!("✅ Makefile created");
 }

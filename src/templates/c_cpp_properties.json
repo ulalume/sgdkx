@@ -1,0 +1,18 @@
+{
+    "configurations": [
+      {
+        "name": "sgdk",
+        "compileCommands": "${workspaceFolder}/compile_commands.json",
+        "compilerPath": "${userHome}/.sgdkx/data/m68k-elf-toolchain/bin/m68k-elf-gcc",
+        "cStandard": "gnu17",
+        "intelliSenseMode": "gcc-x86",
+        "includePath": [
+          "${workspaceFolder}/**",
+          "${userHome}/.sgdkx/data/SGDK/inc",
+          "${userHome}/.sgdkx/data/SGDK/res"
+        ],
+        "defines": [ "SGDK_GCC" ]
+      }
+    ],
+    "version": 4
+}

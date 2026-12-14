@@ -1,0 +1,73 @@
+{
+  // build-debug      : -O0 debug ROM with DWARF, lean libmd.a (debug your code; small ROM).
+  // build-debug-sgdk : same + SGDK_DEBUG=1 -> libmd_debug.a, so you can step into SGDK
+  //                    source too (larger ROM, slower link; needs SGDK >= 2.10).
+  // blastem-gdb[-sgdk] : run the patched BlastEm as a gdb server on TCP localhost:1234 after
+  //   the matching build. Blocks until the debugger connects; SDL_AUDIODRIVER=dummy +
+  //   BLASTEM_NO_GUI keep headless launches from stalling on a CoreAudio error dialog.
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "build-debug",
+      "type": "shell",
+      "command": "sgdkx make clean-debug && sgdkx make debug OPT=-O0",
+      "options": { "cwd": "${workspaceFolder}" },
+      "group": "build",
+      "problemMatcher": ["$gcc"]
+    },
+    {
+      "label": "build-debug-sgdk",
+      "type": "shell",
+      "command": "sgdkx make clean-debug && sgdkx make debug OPT=-O0 SGDK_DEBUG=1",
+      "options": { "cwd": "${workspaceFolder}" },
+      "group": "build",
+      "problemMatcher": ["$gcc"]
+    },
+    {
+      "label": "blastem-gdb",
+      "type": "shell",
+      "command": "sgdkx",
+      "args": ["blastem", "${workspaceFolder}/out/debug/rom.bin", "-D"],
+      "options": {
+        "env": {
+          "BLASTEM_GDB_PORT": "1234",
+          "BLASTEM_NO_GUI": "1",
+          "SDL_AUDIODRIVER": "dummy"
+        }
+      },
+      "dependsOn": "build-debug",
+      "isBackground": true,
+      "problemMatcher": {
+        "pattern": { "regexp": "^____no_problems____$" },
+        "background": {
+          "activeOnStart": true,
+          "beginsPattern": ".",
+          "endsPattern": "Waiting for GDB connection"
+        }
+      }
+    },
+    {
+      "label": "blastem-gdb-sgdk",
+      "type": "shell",
+      "command": "sgdkx",
+      "args": ["blastem", "${workspaceFolder}/out/debug/rom.bin", "-D"],
+      "options": {
+        "env": {
+          "BLASTEM_GDB_PORT": "1234",
+          "BLASTEM_NO_GUI": "1",
+          "SDL_AUDIODRIVER": "dummy"
+        }
+      },
+      "dependsOn": "build-debug-sgdk",
+      "isBackground": true,
+      "problemMatcher": {
+        "pattern": { "regexp": "^____no_problems____$" },
+        "background": {
+          "activeOnStart": true,
+          "beginsPattern": ".",
+          "endsPattern": "Waiting for GDB connection"
+        }
+      }
+    }
+  ]
+}

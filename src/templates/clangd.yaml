@@ -1,0 +1,16 @@
+# Configuration for using clangd with SGDK projects in Zed Editor (adjustments for GCC-based code)
+CompileFlags:
+  Add:
+    - '-DSGDK_GCC'
+    - '-include'
+    - 'types.h'
+    - '-std=gnu17'
+  Remove:
+    - '-ffat-lto-objects'
+    - '-externally_visible'
+    - '-f*'
+    - '-m68000'
+Diagnostics:
+  Suppress:
+    - 'main_arg_wrong'
+    - '-Wunknown-attributes'
