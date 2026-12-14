@@ -1,12 +1,16 @@
 # Changelog
 
-## Unreleased
+## 0.5.1
 
 ### Fixed
 
 - Release order: GitHub lists same-day releases by tag name, not by time. `sgdkx install sgdk`
   without a version could pick an older `master-*` build. Releases are now sorted by creation
   time, newest first. Version pickers show `YYYY-MM-DD HH:MM UTC` when two builds share a day.
+
+### Changed
+
+- Smaller code with the same behaviour; CLI tests cover every command offline.
 
 ## 0.5.0
 
