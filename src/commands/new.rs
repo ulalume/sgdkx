@@ -16,10 +16,7 @@ pub struct Args {
 
 pub fn run(args: &Args) {
     let name = args.name.as_str();
-    if !path::is_installed() {
-        eprintln!("❌ SGDK not installed. Please run `sgdkx install` first.");
-        std::process::exit(1);
-    }
+    super::require_sgdk();
     let dest = Path::new(name);
     if dest.exists() {
         eprintln!("❌ '{}' already exists.", name);

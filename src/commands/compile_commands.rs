@@ -1,5 +1,4 @@
 use crate::commands::new::generate_compile_commands;
-use crate::path;
 use clap::Parser;
 use std::path::Path;
 
@@ -13,10 +12,7 @@ pub struct Args {
 /// Regenerate `compile_commands.json` for a project (e.g. after adding/removing source files).
 /// Same generator `new` runs at creation time: parses a `make -nwB` dry-run, no external tools.
 pub fn run(args: &Args) {
-    if !path::is_installed() {
-        eprintln!("❌ SGDK not installed. Please run `sgdkx install` first.");
-        std::process::exit(1);
-    }
+    super::require_sgdk();
     let project = Path::new(&args.path);
     if !project.is_dir() {
         eprintln!("❌ not a directory: {}", project.display());

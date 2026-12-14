@@ -50,10 +50,7 @@ pub fn make_command(make_args: &[&str]) -> Command {
 /// gcc) in front of this process's PATH, and set GDK. The process PATH, not the child's: on
 /// Windows a bare `make` is looked up in the caller's PATH (bare keeps MSYS `$(MAKE)` working).
 fn prepend_tool_path() {
-    if !path::is_installed() {
-        eprintln!("❌ SGDK not installed. Please run `sgdkx install` first.");
-        std::process::exit(1);
-    }
+    super::require_sgdk();
     let sgdk_dir = path::sgdk_dir();
     let mut paths: Vec<PathBuf> = path::jre_dir()
         .into_iter()

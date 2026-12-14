@@ -11,7 +11,16 @@ pub mod rollback;
 pub mod uninstall;
 pub mod versions;
 
+use crate::path;
 use std::path::Path;
+
+/// Exit with an error unless SGDK is installed.
+pub fn require_sgdk() {
+    if !path::is_installed() {
+        eprintln!("❌ SGDK not installed. Please run `sgdkx install` first.");
+        std::process::exit(1);
+    }
+}
 
 /// Interactive single-select with the first item preselected; returns the chosen index.
 /// Esc prints "Cancelled." and exits.
