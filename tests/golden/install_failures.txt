@@ -1,0 +1,55 @@
+$ sgdkx install sgdk master-dead
+📥 Downloading SGDK master-dead ($PLAT)...
+--- stderr
+  download attempt 1/4 failed (HTTP 404 Not Found for $SERVER/ulalume/sgdk-native-builds/releases/download/master-dead/sgdk-master-dead-$PLAT.tar.gz); retrying...
+  download attempt 2/4 failed (HTTP 404 Not Found for $SERVER/ulalume/sgdk-native-builds/releases/download/master-dead/sgdk-master-dead-$PLAT.tar.gz); retrying...
+  download attempt 3/4 failed (HTTP 404 Not Found for $SERVER/ulalume/sgdk-native-builds/releases/download/master-dead/sgdk-master-dead-$PLAT.tar.gz); retrying...
+❌ failed to fetch SGDK master-dead: HTTP 404 Not Found for $SERVER/ulalume/sgdk-native-builds/releases/download/master-dead/sgdk-master-dead-$PLAT.tar.gz (after 4 attempts)
+   (only release tags and 'master' are prebuilt; other commits are built on demand)
+--- exit 1
+$ sgdkx install blastem build-dead
+--- stderr
+❌ BlastEm build-dead not found in ulalume/blastem: HTTP 404 Not Found for $SERVER/api/repos/ulalume/blastem/releases/tags/build-dead (after 3 attempts)
+--- exit 1
+--- requests
+GET /ulalume/sgdk-native-builds/releases/download/master-dead/sgdk-master-dead-$PLAT.tar.gz
+GET /ulalume/sgdk-native-builds/releases/download/master-dead/sgdk-master-dead-$PLAT.tar.gz
+GET /ulalume/sgdk-native-builds/releases/download/master-dead/sgdk-master-dead-$PLAT.tar.gz
+GET /ulalume/sgdk-native-builds/releases/download/master-dead/sgdk-master-dead-$PLAT.tar.gz
+GET /api/repos/ulalume/blastem/releases/tags/build-dead
+GET /api/repos/ulalume/blastem/releases/tags/build-dead
+GET /api/repos/ulalume/blastem/releases/tags/build-dead
+--- tree $ROOT/data
+.lock
+$ sgdkx install blastem build-000
+📥 Downloading BlastEm build-000 from ulalume/blastem ($PLAT)...
+✅ The new copy runs: blastem 0.6.3-pre-000
+✅ BlastEm is now: blastem 0.6.3-pre-000 (build-000 from ulalume/blastem)
+$ sgdkx install blastem build-111
+📥 Downloading BlastEm build-111 from ulalume/blastem ($PLAT)...
+--- stderr
+❌ the new copy did not report a version (BLASTEM_NO_GUI=1 $ROOT/data/.blastem.staging-XXXXXX/blastem/BlastEm.app/Contents/MacOS/blastem -v); the installed BlastEm is unchanged
+--- exit 1
+$ sgdkx install blastem build-111 --force
+📥 Downloading BlastEm build-111 from ulalume/blastem ($PLAT)...
+⚠️  The new copy did not report a version; installing it anyway
+✅ BlastEm is now: blastem (version unknown) (build-111 from ulalume/blastem)
+   Previous: blastem 0.6.3-pre-000 (build-000 from ulalume/blastem) — `sgdkx rollback blastem` switches to it
+$ sgdkx versions
+sgdkx $VERSION — $ROOT/data
+SGDK              not installed
+toolchain         not installed
+gdb               not installed
+JRE               ❌ none         no bundled JRE, no system java
+BlastEm           unknown        build-111 from ulalume/blastem
+                                 $ROOT/data/blastem/BlastEm.app/Contents/MacOS/blastem
+BlastEm previous  0.6.3-pre-000  build-000 from ulalume/blastem
+                                 $ROOT/data/blastem.prev/BlastEm.app/Contents/MacOS/blastem
+                                 `sgdkx rollback blastem` switches to it
+--- requests
+GET /api/repos/ulalume/blastem/releases/tags/build-000
+GET /ulalume/blastem/releases/download/build-000/$BLASTEM_ASSET-build-000.zip
+GET /api/repos/ulalume/blastem/releases/tags/build-111
+GET /ulalume/blastem/releases/download/build-111/$BLASTEM_ASSET-build-111.zip
+GET /api/repos/ulalume/blastem/releases/tags/build-111
+GET /ulalume/blastem/releases/download/build-111/$BLASTEM_ASSET-build-111.zip

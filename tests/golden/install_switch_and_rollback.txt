@@ -1,0 +1,251 @@
+$ sgdkx install -s v2.11 -b build-000
+📥 Downloading gcc 13.2.0 toolchain ($PLAT)...
+✅ gcc 13.2.0 toolchain installed: $ROOT/data/m68k-elf-toolchain
+📥 Downloading m68k-elf-gdb 16.2 ($PLAT)...
+✅ m68k-elf-gdb 16.2 installed: $ROOT/data/m68k-elf-gdb
+📥 Downloading bundled JRE ($PLAT)...
+✅ bundled JRE installed: $ROOT/data/jre
+📥 Downloading SGDK v2.11 ($PLAT)...
+📥 Downloading SGDK documentation...
+⚠️  documentation not available (HTTP 404 Not Found for $SERVER/ulalume/sgdk-native-builds/releases/download/v2.11/sgdk-docs-v2.11.tar.gz (after 4 attempts))
+✅ SGDK is now: v2.11 from ulalume/sgdk-native-builds
+📥 Downloading BlastEm build-000 from ulalume/blastem ($PLAT)...
+✅ The new copy runs: blastem 0.6.3-pre-000
+✅ BlastEm is now: blastem 0.6.3-pre-000 (build-000 from ulalume/blastem)
+✅ SGDK install complete: $ROOT/data/SGDK
+--- stderr
+  download attempt 1/4 failed (HTTP 404 Not Found for $SERVER/ulalume/sgdk-native-builds/releases/download/v2.11/sgdk-docs-v2.11.tar.gz); retrying...
+  download attempt 2/4 failed (HTTP 404 Not Found for $SERVER/ulalume/sgdk-native-builds/releases/download/v2.11/sgdk-docs-v2.11.tar.gz); retrying...
+  download attempt 3/4 failed (HTTP 404 Not Found for $SERVER/ulalume/sgdk-native-builds/releases/download/v2.11/sgdk-docs-v2.11.tar.gz); retrying...
+$ sgdkx install -s master -b latest
+✅ gcc 13.2.0 toolchain already present: $ROOT/data/m68k-elf-toolchain
+✅ m68k-elf-gdb 16.2 already present: $ROOT/data/m68k-elf-gdb
+✅ bundled JRE already present: $ROOT/data/jre
+📥 Downloading SGDK master-bbbb ($PLAT)...
+📥 Downloading SGDK documentation...
+✅ documentation downloaded
+✅ SGDK is now: master-bbbb from ulalume/sgdk-native-builds
+   Previous: v2.11 from ulalume/sgdk-native-builds — `sgdkx rollback sgdk` switches to it
+📥 Downloading BlastEm build-111 from ulalume/blastem ($PLAT)...
+✅ The new copy runs: blastem 0.6.3-pre-111
+✅ BlastEm is now: blastem 0.6.3-pre-111 (build-111 from ulalume/blastem)
+   Previous: blastem 0.6.3-pre-000 (build-000 from ulalume/blastem) — `sgdkx rollback blastem` switches to it
+✅ SGDK install complete: $ROOT/data/SGDK
+--- requests
+GET /ulalume/m68k-toolchain-builds/releases/download/gcc13.2.0-1/m68k-elf-toolchain-gcc13.2.0-$PLAT.tar.gz
+GET /ulalume/m68k-toolchain-builds/releases/download/gdb16.2-1/m68k-elf-gdb-16.2-$PLAT.tar.gz
+GET /ulalume/jre-builds/releases/download/jdk21-1/jre-$PLAT.tar.gz
+GET /ulalume/sgdk-native-builds/releases/download/v2.11/sgdk-v2.11-$PLAT.tar.gz
+GET /ulalume/sgdk-native-builds/releases/download/v2.11/sgdk-docs-v2.11.tar.gz
+GET /ulalume/sgdk-native-builds/releases/download/v2.11/sgdk-docs-v2.11.tar.gz
+GET /ulalume/sgdk-native-builds/releases/download/v2.11/sgdk-docs-v2.11.tar.gz
+GET /ulalume/sgdk-native-builds/releases/download/v2.11/sgdk-docs-v2.11.tar.gz
+GET /api/repos/ulalume/blastem/releases/tags/build-000
+GET /ulalume/blastem/releases/download/build-000/$BLASTEM_ASSET-build-000.zip
+GET /api/repos/ulalume/sgdk-native-builds/releases?per_page=100
+GET /ulalume/sgdk-native-builds/releases/download/master-bbbb/sgdk-master-bbbb-$PLAT.tar.gz
+GET /ulalume/sgdk-native-builds/releases/download/master-bbbb/sgdk-docs-master-bbbb.tar.gz
+GET /api/repos/ulalume/blastem/releases/latest
+GET /ulalume/blastem/releases/download/build-111/$BLASTEM_ASSET-build-111.zip
+$ sgdkx versions
+sgdkx $VERSION — $ROOT/data
+SGDK              master-bbbb    $ROOT/data/SGDK
+SGDK previous     v2.11          $ROOT/data/SGDK.prev
+                                 `sgdkx rollback sgdk` switches to it
+toolchain         gcc 13.2.0     $ROOT/data/m68k-elf-toolchain
+gdb               16.2           $ROOT/data/m68k-elf-gdb/bin/m68k-elf-gdb
+JRE               21.0.11        $ROOT/data/jre
+BlastEm           0.6.3-pre-111  build-111 from ulalume/blastem
+                                 $ROOT/data/blastem/BlastEm.app/Contents/MacOS/blastem
+BlastEm previous  0.6.3-pre-000  build-000 from ulalume/blastem
+                                 $ROOT/data/blastem.prev/BlastEm.app/Contents/MacOS/blastem
+                                 `sgdkx rollback blastem` switches to it
+$ sgdkx rollback sgdk
+✅ SGDK is now: v2.11 from ulalume/sgdk-native-builds
+   Previous: master-bbbb from ulalume/sgdk-native-builds — run it again to switch back
+$ sgdkx rollback blastem
+✅ BlastEm is now: blastem 0.6.3-pre-000 (build-000 from ulalume/blastem)
+   Previous: blastem 0.6.3-pre-111 (build-111 from ulalume/blastem) — run it again to switch back
+$ sgdkx versions
+sgdkx $VERSION — $ROOT/data
+SGDK              v2.11          $ROOT/data/SGDK
+SGDK previous     master-bbbb    $ROOT/data/SGDK.prev
+                                 `sgdkx rollback sgdk` switches to it
+toolchain         gcc 13.2.0     $ROOT/data/m68k-elf-toolchain
+gdb               16.2           $ROOT/data/m68k-elf-gdb/bin/m68k-elf-gdb
+JRE               21.0.11        $ROOT/data/jre
+BlastEm           0.6.3-pre-000  build-000 from ulalume/blastem
+                                 $ROOT/data/blastem/BlastEm.app/Contents/MacOS/blastem
+BlastEm previous  0.6.3-pre-111  build-111 from ulalume/blastem
+                                 $ROOT/data/blastem.prev/BlastEm.app/Contents/MacOS/blastem
+                                 `sgdkx rollback blastem` switches to it
+--- file $ROOT/data/config.toml
+sgdk = { version = "v2.11" }
+$ sgdkx rollback sgdk
+✅ SGDK is now: master-bbbb from ulalume/sgdk-native-builds
+   Previous: v2.11 from ulalume/sgdk-native-builds — run it again to switch back
+$ sgdkx install sgdk master-bbbb
+✅ SGDK master-bbbb is already installed (--force reinstalls it)
+$ sgdkx install sgdk master-bbbb --force
+📥 Downloading SGDK master-bbbb ($PLAT)...
+📥 Downloading SGDK documentation...
+✅ documentation downloaded
+✅ SGDK is now: master-bbbb from ulalume/sgdk-native-builds
+   Previous: v2.11 from ulalume/sgdk-native-builds — `sgdkx rollback sgdk` switches to it
+$ sgdkx install sgdk
+✅ SGDK master-bbbb is already installed (--force reinstalls it)
+--- requests
+GET /ulalume/sgdk-native-builds/releases/download/master-bbbb/sgdk-master-bbbb-$PLAT.tar.gz
+GET /ulalume/sgdk-native-builds/releases/download/master-bbbb/sgdk-docs-master-bbbb.tar.gz
+GET /api/repos/ulalume/sgdk-native-builds/releases?per_page=100
+$ sgdkx install blastem nightly
+📥 Downloading BlastEm nightly-222 from ulalume/blastem-builds ($PLAT)...
+✅ The new copy runs: blastem 0.6.3-pre-222
+✅ BlastEm is now: blastem 0.6.3-pre-222 (nightly-222 from ulalume/blastem-builds)
+   Previous: blastem 0.6.3-pre-000 (build-000 from ulalume/blastem) — `sgdkx rollback blastem` switches to it
+$ sgdkx install blastem nightly-222
+✅ BlastEm nightly-222 (ulalume/blastem-builds) is already installed (--force reinstalls it)
+$ sgdkx install blastem build-111 --force
+📥 Downloading BlastEm build-111 from ulalume/blastem ($PLAT)...
+✅ The new copy runs: blastem 0.6.3-pre-111
+✅ BlastEm is now: blastem 0.6.3-pre-111 (build-111 from ulalume/blastem)
+   Previous: blastem 0.6.3-pre-222 (nightly-222 from ulalume/blastem-builds) — `sgdkx rollback blastem` switches to it
+$ sgdkx install blastem
+✅ BlastEm build-111 (ulalume/blastem) is already installed (--force reinstalls it)
+--- requests
+GET /api/repos/ulalume/blastem-builds/releases/latest
+GET /ulalume/blastem-builds/releases/download/nightly-222/$BLASTEM_ASSET-nightly-222.zip
+GET /api/repos/ulalume/blastem-builds/releases/tags/nightly-222
+GET /api/repos/ulalume/blastem/releases/tags/build-111
+GET /ulalume/blastem/releases/download/build-111/$BLASTEM_ASSET-build-111.zip
+GET /api/repos/ulalume/blastem/releases/latest
+$ sgdkx versions
+sgdkx $VERSION — $ROOT/data
+SGDK              master-bbbb    $ROOT/data/SGDK
+SGDK previous     v2.11          $ROOT/data/SGDK.prev
+                                 `sgdkx rollback sgdk` switches to it
+toolchain         gcc 13.2.0     $ROOT/data/m68k-elf-toolchain
+gdb               16.2           $ROOT/data/m68k-elf-gdb/bin/m68k-elf-gdb
+JRE               21.0.11        $ROOT/data/jre
+BlastEm           0.6.3-pre-111  build-111 from ulalume/blastem
+                                 $ROOT/data/blastem/BlastEm.app/Contents/MacOS/blastem
+BlastEm previous  0.6.3-pre-222  nightly-222 from ulalume/blastem-builds
+                                 $ROOT/data/blastem.prev/BlastEm.app/Contents/MacOS/blastem
+                                 `sgdkx rollback blastem` switches to it
+--- tree $ROOT/data
+.lock
+SGDK/
+SGDK/bin/
+SGDK/bin/rescomp *
+SGDK/doc/
+SGDK/doc/html/
+SGDK/doc/html/index.html
+    | master-bbbb
+SGDK/inc/
+SGDK/inc/genesis.h
+SGDK/lib/
+SGDK/lib/libmd.a
+    | master-bbbb
+SGDK/makefile.gen
+    | # makefile.gen master-bbbb
+SGDK/sample/
+SGDK/sample/basics/
+SGDK/sample/basics/hello-world/
+SGDK/sample/basics/hello-world/Makefile
+    | # the sample's own
+SGDK/sample/basics/hello-world/res/
+SGDK/sample/basics/hello-world/res/resources.res
+SGDK/sample/basics/hello-world/src/
+SGDK/sample/basics/hello-world/src/main.c
+    | int main() {}
+SGDK/sample/game/
+SGDK/sample/game/demo/
+SGDK/sample/game/demo/inc/
+SGDK/sample/game/demo/inc/game.h
+SGDK/sample/game/demo/src/
+SGDK/sample/game/demo/src/main.c
+SGDK/sample/readme.txt
+SGDK/sgdkx-source.toml
+    | source = "release"
+    | repo = "ulalume/sgdk-native-builds"
+    | tag = "master-bbbb"
+SGDK.prev/
+SGDK.prev/bin/
+SGDK.prev/bin/rescomp *
+SGDK.prev/inc/
+SGDK.prev/inc/genesis.h
+SGDK.prev/lib/
+SGDK.prev/lib/libmd.a
+    | v2.11
+SGDK.prev/makefile.gen
+    | # makefile.gen v2.11
+SGDK.prev/sample/
+SGDK.prev/sample/basics/
+SGDK.prev/sample/basics/hello-world/
+SGDK.prev/sample/basics/hello-world/Makefile
+    | # the sample's own
+SGDK.prev/sample/basics/hello-world/res/
+SGDK.prev/sample/basics/hello-world/res/resources.res
+SGDK.prev/sample/basics/hello-world/src/
+SGDK.prev/sample/basics/hello-world/src/main.c
+    | int main() {}
+SGDK.prev/sample/game/
+SGDK.prev/sample/game/demo/
+SGDK.prev/sample/game/demo/inc/
+SGDK.prev/sample/game/demo/inc/game.h
+SGDK.prev/sample/game/demo/src/
+SGDK.prev/sample/game/demo/src/main.c
+SGDK.prev/sample/readme.txt
+SGDK.prev/sgdkx-source.toml
+    | source = "release"
+    | repo = "ulalume/sgdk-native-builds"
+    | tag = "v2.11"
+blastem/
+blastem/BlastEm.app/
+blastem/BlastEm.app/Contents/
+blastem/BlastEm.app/Contents/MacOS/
+blastem/BlastEm.app/Contents/MacOS/blastem *
+blastem/BlastEm.app/Contents/Resources/
+blastem/BlastEm.app/Contents/Resources/default.cfg
+blastem/__MACOSX/
+blastem/__MACOSX/BlastEm.app/
+blastem/__MACOSX/BlastEm.app/Contents/
+blastem/__MACOSX/BlastEm.app/Contents/MacOS/
+blastem/__MACOSX/BlastEm.app/Contents/MacOS/blastem
+blastem/sgdkx-source.toml
+    | source = "release"
+    | repo = "ulalume/blastem"
+    | tag = "build-111"
+blastem.prev/
+blastem.prev/BlastEm.app/
+blastem.prev/BlastEm.app/Contents/
+blastem.prev/BlastEm.app/Contents/MacOS/
+blastem.prev/BlastEm.app/Contents/MacOS/blastem *
+blastem.prev/BlastEm.app/Contents/Resources/
+blastem.prev/BlastEm.app/Contents/Resources/default.cfg
+blastem.prev/__MACOSX/
+blastem.prev/__MACOSX/BlastEm.app/
+blastem.prev/__MACOSX/BlastEm.app/Contents/
+blastem.prev/__MACOSX/BlastEm.app/Contents/MacOS/
+blastem.prev/__MACOSX/BlastEm.app/Contents/MacOS/blastem
+blastem.prev/sgdkx-source.toml
+    | source = "release"
+    | repo = "ulalume/blastem-builds"
+    | tag = "nightly-222"
+config.toml
+    | sgdk = { version = "master-bbbb" }
+jre/
+jre/bin/
+jre/bin/java *
+jre/release
+    | IMPLEMENTOR="x"
+    | JAVA_VERSION="21.0.11"
+m68k-elf-gdb/
+m68k-elf-gdb/bin/
+m68k-elf-gdb/bin/m68k-elf-gdb *
+m68k-elf-toolchain/
+m68k-elf-toolchain/bin/
+m68k-elf-toolchain/bin/m68k-elf-gcc *
+m68k-elf-toolchain/lib/
+m68k-elf-toolchain/lib/gcc/
+m68k-elf-toolchain/lib/gcc/x

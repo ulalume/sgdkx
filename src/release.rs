@@ -172,18 +172,30 @@ pub fn download_zip(url: &str, dest_dir: &Path) -> Result<(), String> {
     extract_zip(tmp.path(), dest_dir)
 }
 
+/// `https://github.com` and its API, or a stand-in server at `$SGDKX_GITHUB_URL` (tests).
+fn github() -> (String, String) {
+    match std::env::var("SGDKX_GITHUB_URL") {
+        Ok(base) if !base.is_empty() => (base.clone(), format!("{base}/api")),
+        _ => (
+            "https://github.com".to_string(),
+            "https://api.github.com".to_string(),
+        ),
+    }
+}
+
 /// Direct download URL for a release asset whose name is known exactly.
 pub fn asset_download_url(repo: &str, tag: &str, asset: &str) -> String {
-    format!("https://github.com/{repo}/releases/download/{tag}/{asset}")
+    format!("{}/{repo}/releases/download/{tag}/{asset}", github().0)
 }
 
 /// Find a release asset's download URL by name prefix (for versioned asset names), plus the
 /// concrete tag it came from. `tag` may be a concrete tag or "latest" (resolved here).
 pub fn find_asset(repo: &str, tag: &str, name_prefix: &str) -> Result<(String, String), String> {
+    let api = github().1;
     let api = if tag == "latest" {
-        format!("https://api.github.com/repos/{repo}/releases/latest")
+        format!("{api}/repos/{repo}/releases/latest")
     } else {
-        format!("https://api.github.com/repos/{repo}/releases/tags/{tag}")
+        format!("{api}/repos/{repo}/releases/tags/{tag}")
     };
     let json = http_json(&api)?;
     let resolved = json["tag_name"].as_str().unwrap_or(tag).to_string();
@@ -236,7 +248,8 @@ fn parse_releases(json: &serde_json::Value) -> Result<Vec<Release>, String> {
 
 fn list_releases(repo: &str) -> Result<Vec<Release>, String> {
     let json = http_json(&format!(
-        "https://api.github.com/repos/{repo}/releases?per_page=100"
+        "{}/repos/{repo}/releases?per_page=100",
+        github().1
     ))?;
     let rels = parse_releases(&json)?;
     if rels.is_empty() {

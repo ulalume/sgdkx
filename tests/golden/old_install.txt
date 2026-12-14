@@ -1,0 +1,51 @@
+$ sgdkx versions
+sgdkx $VERSION — $ROOT/data
+SGDK       v2.10          $ROOT/data/SGDK
+toolchain  not installed
+gdb        not installed
+JRE        ❌ none         no bundled JRE, no system java
+BlastEm    0.6.2          source not recorded (installed by an older sgdkx or by hand)
+                          $ROOT/data/blastem/blastem
+$ sgdkx install sgdk v2.11
+📥 Downloading SGDK v2.11 ($PLAT)...
+📥 Downloading SGDK documentation...
+⚠️  documentation not available (HTTP 404 Not Found for $SERVER/ulalume/sgdk-native-builds/releases/download/v2.11/sgdk-docs-v2.11.tar.gz (after 4 attempts))
+✅ SGDK is now: v2.11 from ulalume/sgdk-native-builds
+   Previous: v2.10 from ulalume/sgdk-native-builds — `sgdkx rollback sgdk` switches to it
+ℹ️  The toolchain is not installed yet: run `sgdkx install` for the rest.
+--- stderr
+  download attempt 1/4 failed (HTTP 404 Not Found for $SERVER/ulalume/sgdk-native-builds/releases/download/v2.11/sgdk-docs-v2.11.tar.gz); retrying...
+  download attempt 2/4 failed (HTTP 404 Not Found for $SERVER/ulalume/sgdk-native-builds/releases/download/v2.11/sgdk-docs-v2.11.tar.gz); retrying...
+  download attempt 3/4 failed (HTTP 404 Not Found for $SERVER/ulalume/sgdk-native-builds/releases/download/v2.11/sgdk-docs-v2.11.tar.gz); retrying...
+--- file $ROOT/data/config.toml
+sgdk = { version = "v2.11" }
+--- file $ROOT/data/SGDK.prev/sgdkx-source.toml
+source = "release"
+repo = "ulalume/sgdk-native-builds"
+tag = "v2.10"
+$ sgdkx install blastem build-111
+📥 Downloading BlastEm build-111 from ulalume/blastem ($PLAT)...
+✅ The new copy runs: blastem 0.6.3-pre-111
+✅ BlastEm is now: blastem 0.6.3-pre-111 (build-111 from ulalume/blastem)
+   Previous: blastem 0.6.2 — `sgdkx rollback blastem` switches to it
+$ sgdkx versions
+sgdkx $VERSION — $ROOT/data
+SGDK              v2.11          $ROOT/data/SGDK
+SGDK previous     v2.10          $ROOT/data/SGDK.prev
+                                 `sgdkx rollback sgdk` switches to it
+toolchain         not installed
+gdb               not installed
+JRE               ❌ none         no bundled JRE, no system java
+BlastEm           0.6.3-pre-111  build-111 from ulalume/blastem
+                                 $ROOT/data/blastem/BlastEm.app/Contents/MacOS/blastem
+BlastEm previous  0.6.2          source not recorded (installed by an older sgdkx or by hand)
+                                 $ROOT/data/blastem.prev/blastem
+                                 `sgdkx rollback blastem` switches to it
+--- requests
+GET /ulalume/sgdk-native-builds/releases/download/v2.11/sgdk-v2.11-$PLAT.tar.gz
+GET /ulalume/sgdk-native-builds/releases/download/v2.11/sgdk-docs-v2.11.tar.gz
+GET /ulalume/sgdk-native-builds/releases/download/v2.11/sgdk-docs-v2.11.tar.gz
+GET /ulalume/sgdk-native-builds/releases/download/v2.11/sgdk-docs-v2.11.tar.gz
+GET /ulalume/sgdk-native-builds/releases/download/v2.11/sgdk-docs-v2.11.tar.gz
+GET /api/repos/ulalume/blastem/releases/tags/build-111
+GET /ulalume/blastem/releases/download/build-111/$BLASTEM_ASSET-build-111.zip

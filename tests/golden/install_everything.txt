@@ -1,0 +1,150 @@
+$ sgdkx install
+📥 Downloading gcc 13.2.0 toolchain ($PLAT)...
+✅ gcc 13.2.0 toolchain installed: $ROOT/data/m68k-elf-toolchain
+📥 Downloading m68k-elf-gdb 16.2 ($PLAT)...
+✅ m68k-elf-gdb 16.2 installed: $ROOT/data/m68k-elf-gdb
+📥 Downloading bundled JRE ($PLAT)...
+✅ bundled JRE installed: $ROOT/data/jre
+📥 Downloading SGDK master-bbbb ($PLAT)...
+📥 Downloading SGDK documentation...
+✅ documentation downloaded
+✅ SGDK is now: master-bbbb from ulalume/sgdk-native-builds
+📥 Downloading BlastEm build-111 from ulalume/blastem ($PLAT)...
+✅ The new copy runs: blastem 0.6.3-pre-111
+✅ BlastEm is now: blastem 0.6.3-pre-111 (build-111 from ulalume/blastem)
+✅ SGDK install complete: $ROOT/data/SGDK
+--- requests
+GET /api/repos/ulalume/sgdk-native-builds/releases?per_page=100
+GET /ulalume/m68k-toolchain-builds/releases/download/gcc13.2.0-1/m68k-elf-toolchain-gcc13.2.0-$PLAT.tar.gz
+GET /ulalume/m68k-toolchain-builds/releases/download/gdb16.2-1/m68k-elf-gdb-16.2-$PLAT.tar.gz
+GET /ulalume/jre-builds/releases/download/jdk21-1/jre-$PLAT.tar.gz
+GET /ulalume/sgdk-native-builds/releases/download/master-bbbb/sgdk-master-bbbb-$PLAT.tar.gz
+GET /ulalume/sgdk-native-builds/releases/download/master-bbbb/sgdk-docs-master-bbbb.tar.gz
+GET /api/repos/ulalume/blastem/releases/latest
+GET /ulalume/blastem/releases/download/build-111/$BLASTEM_ASSET-build-111.zip
+--- tree $ROOT/data
+.lock
+SGDK/
+SGDK/bin/
+SGDK/bin/rescomp *
+SGDK/doc/
+SGDK/doc/html/
+SGDK/doc/html/index.html
+    | master-bbbb
+SGDK/inc/
+SGDK/inc/genesis.h
+SGDK/lib/
+SGDK/lib/libmd.a
+    | master-bbbb
+SGDK/makefile.gen
+    | # makefile.gen master-bbbb
+SGDK/sample/
+SGDK/sample/basics/
+SGDK/sample/basics/hello-world/
+SGDK/sample/basics/hello-world/Makefile
+    | # the sample's own
+SGDK/sample/basics/hello-world/res/
+SGDK/sample/basics/hello-world/res/resources.res
+SGDK/sample/basics/hello-world/src/
+SGDK/sample/basics/hello-world/src/main.c
+    | int main() {}
+SGDK/sample/game/
+SGDK/sample/game/demo/
+SGDK/sample/game/demo/inc/
+SGDK/sample/game/demo/inc/game.h
+SGDK/sample/game/demo/src/
+SGDK/sample/game/demo/src/main.c
+SGDK/sample/readme.txt
+SGDK/sgdkx-source.toml
+    | source = "release"
+    | repo = "ulalume/sgdk-native-builds"
+    | tag = "master-bbbb"
+blastem/
+blastem/BlastEm.app/
+blastem/BlastEm.app/Contents/
+blastem/BlastEm.app/Contents/MacOS/
+blastem/BlastEm.app/Contents/MacOS/blastem *
+blastem/BlastEm.app/Contents/Resources/
+blastem/BlastEm.app/Contents/Resources/default.cfg
+blastem/__MACOSX/
+blastem/__MACOSX/BlastEm.app/
+blastem/__MACOSX/BlastEm.app/Contents/
+blastem/__MACOSX/BlastEm.app/Contents/MacOS/
+blastem/__MACOSX/BlastEm.app/Contents/MacOS/blastem
+blastem/sgdkx-source.toml
+    | source = "release"
+    | repo = "ulalume/blastem"
+    | tag = "build-111"
+config.toml
+    | sgdk = { version = "master-bbbb" }
+jre/
+jre/bin/
+jre/bin/java *
+jre/release
+    | IMPLEMENTOR="x"
+    | JAVA_VERSION="21.0.11"
+m68k-elf-gdb/
+m68k-elf-gdb/bin/
+m68k-elf-gdb/bin/m68k-elf-gdb *
+m68k-elf-toolchain/
+m68k-elf-toolchain/bin/
+m68k-elf-toolchain/bin/m68k-elf-gcc *
+m68k-elf-toolchain/lib/
+m68k-elf-toolchain/lib/gcc/
+m68k-elf-toolchain/lib/gcc/x
+$ sgdkx install
+✅ gcc 13.2.0 toolchain already present: $ROOT/data/m68k-elf-toolchain
+✅ m68k-elf-gdb 16.2 already present: $ROOT/data/m68k-elf-gdb
+✅ bundled JRE already present: $ROOT/data/jre
+✅ SGDK master-bbbb is already installed (--force reinstalls it)
+✅ BlastEm build-111 (ulalume/blastem) is already installed (--force reinstalls it)
+✅ SGDK install complete: $ROOT/data/SGDK
+--- requests
+GET /api/repos/ulalume/sgdk-native-builds/releases?per_page=100
+GET /api/repos/ulalume/blastem/releases/latest
+$ sgdkx versions
+sgdkx $VERSION — $ROOT/data
+SGDK       master-bbbb    $ROOT/data/SGDK
+toolchain  gcc 13.2.0     $ROOT/data/m68k-elf-toolchain
+gdb        16.2           $ROOT/data/m68k-elf-gdb/bin/m68k-elf-gdb
+JRE        21.0.11        $ROOT/data/jre
+BlastEm    0.6.3-pre-111  build-111 from ulalume/blastem
+                          $ROOT/data/blastem/BlastEm.app/Contents/MacOS/blastem
+$ sgdkx 
+One-command native SGDK dev environment. Unofficial, cross-platform CLI
+
+Usage: sgdkx [COMMAND]
+
+Commands:
+  install           Install/update the self-contained SGDK environment (SGDK, toolchain, JRE, gdb, BlastEm), or one component: `install sgdk`, `install blastem`
+  rollback          Swap SGDK or BlastEm with the version the last install replaced (run again to swap back)
+  new               Create a new SGDK project
+  make              Build the project: thin wrapper around make (args passed straight through)
+  blastem           Run the bundled BlastEm (args passed straight through, e.g. out/rom.bin)
+  gdb               Run m68k-elf-gdb (args passed straight through, e.g. out/rom.out)
+  compile-commands  Regenerate compile_commands.json (e.g. after adding/removing source files)
+  versions          Show the installed components (SGDK, toolchain, gdb, JRE, BlastEm) and their versions
+  doc               Show SGDK documentation status
+  open              Open the SGDK installation directory
+  uninstall         Uninstall the SGDK environment and configuration
+  help              Print this message or the help of the given subcommand(s)
+
+Options:
+  -h, --help     Print help
+  -V, --version  Print version
+
+
+🩺 sgdkx v$VERSION
+✅ make: $ROOT/bin/make
+
+📝 sgdkx install: $ROOT/data
+   (from $SGDKX_DATA_DIR)
+SGDK       master-bbbb    $ROOT/data/SGDK
+toolchain  gcc 13.2.0     $ROOT/data/m68k-elf-toolchain
+gdb        16.2           $ROOT/data/m68k-elf-gdb/bin/m68k-elf-gdb
+JRE        21.0.11        $ROOT/data/jre
+BlastEm    0.6.3-pre-111  build-111 from ulalume/blastem
+                          $ROOT/data/blastem/BlastEm.app/Contents/MacOS/blastem
+
+📄 SGDK documentation: $ROOT/data/SGDK/doc/html/index.html
+--- requests

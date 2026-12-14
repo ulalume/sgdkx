@@ -1,0 +1,148 @@
+$ sgdkx install sgdk --path my-sgdk
+⚠️  $ROOT/work/my-sgdk has no lib/libmd.a
+📦 Copying $ROOT/work/my-sgdk...
+✅ SGDK is now: local build, copied from $ROOT/work/my-sgdk
+ℹ️  The toolchain is not installed yet: run `sgdkx install` for the rest.
+$ sgdkx install sgdk --path README
+--- stderr
+❌ $ROOT/work/README is not an SGDK folder (needs makefile.gen and bin/)
+--- exit 1
+$ sgdkx install sgdk --path nowhere
+--- stderr
+❌ nowhere: No such file or directory (os error 2)
+--- exit 1
+$ sgdkx install blastem --path README
+📦 Copying $ROOT/work/README...
+--- stderr
+❌ the new copy did not report a version (BLASTEM_NO_GUI=1 $ROOT/data/.blastem.staging-XXXXXX/blastem/blastem -v); the installed BlastEm is unchanged
+--- exit 1
+$ sgdkx install blastem --path blastem-src
+📦 Copying $ROOT/work/blastem-src/blastem...
+✅ The new copy runs: blastem local-1
+✅ BlastEm is now: blastem local-1 (local build, copied from $ROOT/work/blastem-src/blastem)
+$ sgdkx versions
+sgdkx $VERSION — $ROOT/data
+SGDK       local          local build, copied from $ROOT/work/my-sgdk
+                          $ROOT/data/SGDK
+toolchain  not installed
+gdb        not installed
+JRE        ❌ none         no bundled JRE, no system java
+BlastEm    local-1        local build, copied from $ROOT/work/blastem-src/blastem
+                          $ROOT/data/blastem/blastem
+$ sgdkx install sgdk master-aaaa
+📥 Downloading SGDK master-aaaa ($PLAT)...
+📥 Downloading SGDK documentation...
+✅ documentation downloaded
+✅ SGDK is now: master-aaaa from ulalume/sgdk-native-builds
+   Previous: local build, copied from $ROOT/work/my-sgdk — `sgdkx rollback sgdk` switches to it
+ℹ️  The toolchain is not installed yet: run `sgdkx install` for the rest.
+$ sgdkx install sgdk --path my-sgdk
+📦 Copying $ROOT/work/my-sgdk...
+✅ SGDK is now: local build, copied from $ROOT/work/my-sgdk
+   Previous: master-aaaa from ulalume/sgdk-native-builds — `sgdkx rollback sgdk` switches to it
+ℹ️  The toolchain is not installed yet: run `sgdkx install` for the rest.
+$ sgdkx install blastem --path blastem-src/blastem
+📦 Copying $ROOT/work/blastem-src/blastem...
+✅ The new copy runs: blastem local-2
+✅ BlastEm is now: blastem local-2 (local build, copied from $ROOT/work/blastem-src/blastem)
+$ sgdkx versions
+sgdkx $VERSION — $ROOT/data
+SGDK           local          local build, copied from $ROOT/work/my-sgdk
+                              $ROOT/data/SGDK
+SGDK previous  master-aaaa    $ROOT/data/SGDK.prev
+                              `sgdkx rollback sgdk` switches to it
+toolchain      not installed
+gdb            not installed
+JRE            ❌ none         no bundled JRE, no system java
+BlastEm        local-2        local build, copied from $ROOT/work/blastem-src/blastem
+                              $ROOT/data/blastem/blastem
+$ sgdkx rollback sgdk
+✅ SGDK is now: master-aaaa from ulalume/sgdk-native-builds
+   Previous: local build, copied from $ROOT/work/my-sgdk — run it again to switch back
+$ sgdkx rollback blastem
+--- stderr
+❌ no previous BlastEm to switch to ($ROOT/data/blastem.prev is missing)
+--- exit 1
+$ sgdkx versions
+sgdkx $VERSION — $ROOT/data
+SGDK           master-aaaa    $ROOT/data/SGDK
+SGDK previous  local          local build, copied from $ROOT/work/my-sgdk
+                              $ROOT/data/SGDK.prev
+                              `sgdkx rollback sgdk` switches to it
+toolchain      not installed
+gdb            not installed
+JRE            ❌ none         no bundled JRE, no system java
+BlastEm        local-2        local build, copied from $ROOT/work/blastem-src/blastem
+                              $ROOT/data/blastem/blastem
+--- requests
+GET /ulalume/sgdk-native-builds/releases/download/master-aaaa/sgdk-master-aaaa-$PLAT.tar.gz
+GET /ulalume/sgdk-native-builds/releases/download/master-aaaa/sgdk-docs-master-aaaa.tar.gz
+--- tree $ROOT/data
+.lock
+SGDK/
+SGDK/bin/
+SGDK/bin/rescomp *
+SGDK/doc/
+SGDK/doc/html/
+SGDK/doc/html/index.html
+    | master-aaaa
+SGDK/inc/
+SGDK/inc/genesis.h
+SGDK/lib/
+SGDK/lib/libmd.a
+    | master-aaaa
+SGDK/makefile.gen
+    | # makefile.gen master-aaaa
+SGDK/sample/
+SGDK/sample/basics/
+SGDK/sample/basics/hello-world/
+SGDK/sample/basics/hello-world/Makefile
+    | # the sample's own
+SGDK/sample/basics/hello-world/res/
+SGDK/sample/basics/hello-world/res/resources.res
+SGDK/sample/basics/hello-world/src/
+SGDK/sample/basics/hello-world/src/main.c
+    | int main() {}
+SGDK/sample/game/
+SGDK/sample/game/demo/
+SGDK/sample/game/demo/inc/
+SGDK/sample/game/demo/inc/game.h
+SGDK/sample/game/demo/src/
+SGDK/sample/game/demo/src/main.c
+SGDK/sample/readme.txt
+SGDK/sgdkx-source.toml
+    | source = "release"
+    | repo = "ulalume/sgdk-native-builds"
+    | tag = "master-aaaa"
+SGDK.prev/
+SGDK.prev/bin/
+SGDK.prev/bin/rescomp *
+SGDK.prev/lib/
+SGDK.prev/lib/libmd.a
+    | local
+SGDK.prev/makefile.gen
+    | # local
+SGDK.prev/sample/
+SGDK.prev/sample/basics/
+SGDK.prev/sample/basics/hello-world/
+SGDK.prev/sample/basics/hello-world/src/
+SGDK.prev/sample/basics/hello-world/src/main.c
+SGDK.prev/sgdkx-source.toml
+    | source = "local"
+    | path = "$ROOT/work/my-sgdk"
+blastem/
+blastem/blastem *
+blastem/default.cfg
+    | x
+blastem/libSDL2.dylib
+    | x
+blastem/rom.db
+    | x
+blastem/sgdkx-source.toml
+    | source = "local"
+    | path = "$ROOT/work/blastem-src/blastem"
+blastem/shaders/
+blastem/shaders/crt.glsl
+    | x
+config.toml
+    | sgdk = { version = "master-aaaa" }

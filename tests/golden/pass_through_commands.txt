@@ -1,0 +1,84 @@
+$ sgdkx install
+📥 Downloading gcc 13.2.0 toolchain ($PLAT)...
+✅ gcc 13.2.0 toolchain installed: $ROOT/data/m68k-elf-toolchain
+📥 Downloading m68k-elf-gdb 16.2 ($PLAT)...
+✅ m68k-elf-gdb 16.2 installed: $ROOT/data/m68k-elf-gdb
+📥 Downloading bundled JRE ($PLAT)...
+✅ bundled JRE installed: $ROOT/data/jre
+📥 Downloading SGDK master-bbbb ($PLAT)...
+📥 Downloading SGDK documentation...
+✅ documentation downloaded
+✅ SGDK is now: master-bbbb from ulalume/sgdk-native-builds
+📥 Downloading BlastEm build-111 from ulalume/blastem ($PLAT)...
+✅ The new copy runs: blastem 0.6.3-pre-111
+✅ BlastEm is now: blastem 0.6.3-pre-111 (build-111 from ulalume/blastem)
+✅ SGDK install complete: $ROOT/data/SGDK
+$ sgdkx make -j8 debug OPT=-O0 --keep-going a b
+make ran with: -j8 debug OPT=-O0 --keep-going a b
+GDK=$ROOT/data/SGDK
+PATH=$ROOT/data/jre/bin:$ROOT/data/m68k-elf-toolchain/bin:$ROOT/data/SGDK/bin:$ROOT/bin
+--- exit 2
+$ sgdkx make
+make ran with: 
+GDK=$ROOT/data/SGDK
+PATH=$ROOT/data/jre/bin:$ROOT/data/m68k-elf-toolchain/bin:$ROOT/data/SGDK/bin:$ROOT/bin
+$ sgdkx gdb out/rom.out -ex target remote :1234
+gdb ran with: out/rom.out -ex target remote :1234
+--- exit 3
+$ sgdkx blastem -d out/rom.bin
+blastem 0.6.3-pre-111 ran with: -d out/rom.bin
+--- exit 4
+$ sgdkx blastem --rollback
+blastem 0.6.3-pre-111 ran with: --rollback
+--- exit 4
+$ sgdkx doc
+📄 SGDK documentation: $ROOT/data/SGDK/doc/html
+$ sgdkx open
+Opening SGDK directory: $ROOT/data
+Successfully opened directory.
+--- file $ROOT/home/opened
+$ROOT/data/SGDK/doc/html/index.html
+$ROOT/data
+$ sgdkx doc
+📄 SGDK documentation: $ROOT/data/SGDK/doc/html
+index.html not found in doc directory.
+$ sgdkx 
+One-command native SGDK dev environment. Unofficial, cross-platform CLI
+
+Usage: sgdkx [COMMAND]
+
+Commands:
+  install           Install/update the self-contained SGDK environment (SGDK, toolchain, JRE, gdb, BlastEm), or one component: `install sgdk`, `install blastem`
+  rollback          Swap SGDK or BlastEm with the version the last install replaced (run again to swap back)
+  new               Create a new SGDK project
+  make              Build the project: thin wrapper around make (args passed straight through)
+  blastem           Run the bundled BlastEm (args passed straight through, e.g. out/rom.bin)
+  gdb               Run m68k-elf-gdb (args passed straight through, e.g. out/rom.out)
+  compile-commands  Regenerate compile_commands.json (e.g. after adding/removing source files)
+  versions          Show the installed components (SGDK, toolchain, gdb, JRE, BlastEm) and their versions
+  doc               Show SGDK documentation status
+  open              Open the SGDK installation directory
+  uninstall         Uninstall the SGDK environment and configuration
+  help              Print this message or the help of the given subcommand(s)
+
+Options:
+  -h, --help     Print help
+  -V, --version  Print version
+
+
+🩺 sgdkx v$VERSION
+✅ make: $ROOT/bin/make
+
+📝 sgdkx install: $ROOT/data
+   (from $SGDKX_DATA_DIR)
+SGDK       master-bbbb    $ROOT/data/SGDK
+toolchain  gcc 13.2.0     $ROOT/data/m68k-elf-toolchain
+gdb        16.2           $ROOT/data/m68k-elf-gdb/bin/m68k-elf-gdb
+JRE        21.0.11        $ROOT/data/jre
+BlastEm    0.6.3-pre-111  build-111 from ulalume/blastem
+                          $ROOT/data/blastem/BlastEm.app/Contents/MacOS/blastem
+⚠️  SGDK documentation not found.
+$ sgdkx doc
+❗ The doxygen command was not found. Please install doxygen.
+$ sgdkx doc
+❗ SGDK documentation was not found. Please run `sgdkx install` again to fetch it.

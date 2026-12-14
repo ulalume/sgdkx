@@ -1,0 +1,78 @@
+$ sgdkx install -s v2.11
+📥 Downloading gcc 13.2.0 toolchain ($PLAT)...
+✅ gcc 13.2.0 toolchain installed: $ROOT/data/m68k-elf-toolchain
+📥 Downloading m68k-elf-gdb 16.2 ($PLAT)...
+⚠️  m68k-elf-gdb unavailable (the archive has no m68k-elf-gdb/bin); `sgdkx gdb` will not work
+📥 Downloading bundled JRE ($PLAT)...
+⚠️  bundled JRE unavailable (the archive has no jre/bin); system Java will be used
+📥 Downloading SGDK v2.11 ($PLAT)...
+📥 Downloading SGDK documentation...
+⚠️  documentation not available (HTTP 404 Not Found for $SERVER/ulalume/sgdk-native-builds/releases/download/v2.11/sgdk-docs-v2.11.tar.gz (after 4 attempts))
+✅ SGDK is now: v2.11 from ulalume/sgdk-native-builds
+✅ SGDK install complete: $ROOT/data/SGDK
+--- stderr
+  download attempt 1/4 failed (HTTP 404 Not Found for $SERVER/ulalume/sgdk-native-builds/releases/download/v2.11/sgdk-docs-v2.11.tar.gz); retrying...
+  download attempt 2/4 failed (HTTP 404 Not Found for $SERVER/ulalume/sgdk-native-builds/releases/download/v2.11/sgdk-docs-v2.11.tar.gz); retrying...
+  download attempt 3/4 failed (HTTP 404 Not Found for $SERVER/ulalume/sgdk-native-builds/releases/download/v2.11/sgdk-docs-v2.11.tar.gz); retrying...
+⚠️  BlastEm not updated: BlastEm latest not found in ulalume/blastem: HTTP 404 Not Found for $SERVER/api/repos/ulalume/blastem/releases/latest (after 3 attempts)
+   `sgdkx blastem` will not work until `sgdkx install blastem` succeeds.
+--- requests
+GET /ulalume/m68k-toolchain-builds/releases/download/gcc13.2.0-1/m68k-elf-toolchain-gcc13.2.0-$PLAT.tar.gz
+GET /ulalume/m68k-toolchain-builds/releases/download/gdb16.2-1/m68k-elf-gdb-16.2-$PLAT.tar.gz
+GET /ulalume/jre-builds/releases/download/jdk21-1/jre-$PLAT.tar.gz
+GET /ulalume/sgdk-native-builds/releases/download/v2.11/sgdk-v2.11-$PLAT.tar.gz
+GET /ulalume/sgdk-native-builds/releases/download/v2.11/sgdk-docs-v2.11.tar.gz
+GET /ulalume/sgdk-native-builds/releases/download/v2.11/sgdk-docs-v2.11.tar.gz
+GET /ulalume/sgdk-native-builds/releases/download/v2.11/sgdk-docs-v2.11.tar.gz
+GET /ulalume/sgdk-native-builds/releases/download/v2.11/sgdk-docs-v2.11.tar.gz
+GET /api/repos/ulalume/blastem/releases/latest
+GET /api/repos/ulalume/blastem/releases/latest
+GET /api/repos/ulalume/blastem/releases/latest
+--- tree $ROOT/data
+.lock
+SGDK/
+SGDK/bin/
+SGDK/bin/rescomp *
+SGDK/inc/
+SGDK/inc/genesis.h
+SGDK/lib/
+SGDK/lib/libmd.a
+    | v2.11
+SGDK/makefile.gen
+    | # makefile.gen v2.11
+SGDK/sample/
+SGDK/sample/basics/
+SGDK/sample/basics/hello-world/
+SGDK/sample/basics/hello-world/Makefile
+    | # the sample's own
+SGDK/sample/basics/hello-world/res/
+SGDK/sample/basics/hello-world/res/resources.res
+SGDK/sample/basics/hello-world/src/
+SGDK/sample/basics/hello-world/src/main.c
+    | int main() {}
+SGDK/sample/game/
+SGDK/sample/game/demo/
+SGDK/sample/game/demo/inc/
+SGDK/sample/game/demo/inc/game.h
+SGDK/sample/game/demo/src/
+SGDK/sample/game/demo/src/main.c
+SGDK/sample/readme.txt
+SGDK/sgdkx-source.toml
+    | source = "release"
+    | repo = "ulalume/sgdk-native-builds"
+    | tag = "v2.11"
+config.toml
+    | sgdk = { version = "v2.11" }
+m68k-elf-toolchain/
+m68k-elf-toolchain/bin/
+m68k-elf-toolchain/bin/m68k-elf-gcc *
+m68k-elf-toolchain/lib/
+m68k-elf-toolchain/lib/gcc/
+m68k-elf-toolchain/lib/gcc/x
+$ sgdkx versions
+sgdkx $VERSION — $ROOT/data
+SGDK       v2.11          $ROOT/data/SGDK
+toolchain  gcc 13.2.0     $ROOT/data/m68k-elf-toolchain
+gdb        not installed
+JRE        ❌ none         no bundled JRE, no system java
+BlastEm    not installed

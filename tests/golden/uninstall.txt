@@ -1,0 +1,87 @@
+$ sgdkx install
+📥 Downloading gcc 13.2.0 toolchain ($PLAT)...
+✅ gcc 13.2.0 toolchain installed: $ROOT/data/m68k-elf-toolchain
+📥 Downloading m68k-elf-gdb 16.2 ($PLAT)...
+✅ m68k-elf-gdb 16.2 installed: $ROOT/data/m68k-elf-gdb
+📥 Downloading bundled JRE ($PLAT)...
+✅ bundled JRE installed: $ROOT/data/jre
+📥 Downloading SGDK master-bbbb ($PLAT)...
+📥 Downloading SGDK documentation...
+✅ documentation downloaded
+✅ SGDK is now: master-bbbb from ulalume/sgdk-native-builds
+📥 Downloading BlastEm build-111 from ulalume/blastem ($PLAT)...
+✅ The new copy runs: blastem 0.6.3-pre-111
+✅ BlastEm is now: blastem 0.6.3-pre-111 (build-111 from ulalume/blastem)
+✅ SGDK install complete: $ROOT/data/SGDK
+$ sgdkx install sgdk master-aaaa
+📥 Downloading SGDK master-aaaa ($PLAT)...
+📥 Downloading SGDK documentation...
+✅ documentation downloaded
+✅ SGDK is now: master-aaaa from ulalume/sgdk-native-builds
+   Previous: master-bbbb from ulalume/sgdk-native-builds — `sgdkx rollback sgdk` switches to it
+$ sgdkx uninstall
+--- stderr
+❌ refusing to uninstall non-interactively. Re-run with --yes to confirm.
+--- exit 1
+$ sgdkx uninstall -y
+🗑️  Removing $ROOT/data/SGDK
+🗑️  Removing $ROOT/data/SGDK.prev
+🗑️  Removing $ROOT/data/m68k-elf-toolchain
+🗑️  Removing $ROOT/data/m68k-elf-gdb
+🗑️  Removing $ROOT/data/jre
+🗑️  Removing $ROOT/data/blastem
+🗑️  Removing $ROOT/data/config.toml
+🗑️  Removing $ROOT/data/.lock
+✅ SGDK environment and configuration removed from $ROOT/data
+--- tree $ROOT/data
+.sgdkx-tmp/
+.sgdkx-tmp/x
+mine.txt
+    | keep me
+$ sgdkx install sgdk master-aaaa
+📥 Downloading SGDK master-aaaa ($PLAT)...
+📥 Downloading SGDK documentation...
+✅ documentation downloaded
+✅ SGDK is now: master-aaaa from ulalume/sgdk-native-builds
+ℹ️  The toolchain is not installed yet: run `sgdkx install` for the rest.
+$ sgdkx uninstall --yes
+🗑️  Removing $ROOT/data/SGDK
+🗑️  Removing $ROOT/data/config.toml
+🗑️  Removing $ROOT/data/.lock
+✅ SGDK environment and configuration removed from $ROOT/data
+data exists: false
+$ sgdkx uninstall --yes
+⚠️  Nothing to remove (no install found at $ROOT/home/.sgdkx/data)
+$ sgdkx install sgdk master-aaaa
+📥 Downloading SGDK master-aaaa ($PLAT)...
+📥 Downloading SGDK documentation...
+✅ documentation downloaded
+✅ SGDK is now: master-aaaa from ulalume/sgdk-native-builds
+ℹ️  The toolchain is not installed yet: run `sgdkx install` for the rest.
+$ sgdkx versions
+sgdkx $VERSION — $ROOT/home/.sgdkx/data
+SGDK       master-aaaa    $ROOT/home/.sgdkx/data/SGDK
+toolchain  not installed
+gdb        not installed
+JRE        ❌ none         no bundled JRE, no system java
+BlastEm    not installed
+$ sgdkx uninstall --yes
+🗑️  Removing $ROOT/home/.sgdkx/data
+✅ SGDK environment and configuration removed
+--- tree $ROOT/home
+.sgdkx/
+--- requests
+GET /api/repos/ulalume/sgdk-native-builds/releases?per_page=100
+GET /ulalume/m68k-toolchain-builds/releases/download/gcc13.2.0-1/m68k-elf-toolchain-gcc13.2.0-$PLAT.tar.gz
+GET /ulalume/m68k-toolchain-builds/releases/download/gdb16.2-1/m68k-elf-gdb-16.2-$PLAT.tar.gz
+GET /ulalume/jre-builds/releases/download/jdk21-1/jre-$PLAT.tar.gz
+GET /ulalume/sgdk-native-builds/releases/download/master-bbbb/sgdk-master-bbbb-$PLAT.tar.gz
+GET /ulalume/sgdk-native-builds/releases/download/master-bbbb/sgdk-docs-master-bbbb.tar.gz
+GET /api/repos/ulalume/blastem/releases/latest
+GET /ulalume/blastem/releases/download/build-111/$BLASTEM_ASSET-build-111.zip
+GET /ulalume/sgdk-native-builds/releases/download/master-aaaa/sgdk-master-aaaa-$PLAT.tar.gz
+GET /ulalume/sgdk-native-builds/releases/download/master-aaaa/sgdk-docs-master-aaaa.tar.gz
+GET /ulalume/sgdk-native-builds/releases/download/master-aaaa/sgdk-master-aaaa-$PLAT.tar.gz
+GET /ulalume/sgdk-native-builds/releases/download/master-aaaa/sgdk-docs-master-aaaa.tar.gz
+GET /ulalume/sgdk-native-builds/releases/download/master-aaaa/sgdk-master-aaaa-$PLAT.tar.gz
+GET /ulalume/sgdk-native-builds/releases/download/master-aaaa/sgdk-docs-master-aaaa.tar.gz

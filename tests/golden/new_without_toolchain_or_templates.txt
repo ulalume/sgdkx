@@ -1,0 +1,38 @@
+$ sgdkx new game -t basics/hello-world
+--- stderr
+❌ No templates found in $ROOT/data/SGDK/sample
+--- exit 1
+$ sgdkx new game -t basics/hello-world
+Using template: basics/hello-world
+📁 Creating project from SGDK template: 'game'
+✅ Project 'game' created!
+📄 Creating .clangd configuration file...
+✅ .clangd configuration file created
+📄 Creating .vscode/c_cpp_properties.json...
+✅ VS Code C++ configuration file created
+📄 Creating .vscode/launch.json + tasks.json (gdb debugging)...
+✅ VS Code debug configuration created (gdb via patched BlastEm)
+📄 Creating .gitignore file...
+✅ .gitignore file created
+📄 Creating Makefile...
+✅ Makefile created
+🔧 Generating compile_commands.json...
+✅ compile_commands.json generated (3 entries)
+--- file $ROOT/work/game/compile_commands.json
+[
+  {
+    "command": "m68k-elf-gcc -m68000 -Wall -O3 -Iinc -I$ROOT/data/SGDK/inc -c src/main.c -o out/src/main.o",
+    "directory": "$ROOT/work/game",
+    "file": "src/main.c"
+  },
+  {
+    "command": "m68k-elf-gcc -m68000 -c src/my file.c -o out/src/my file.o",
+    "directory": "$ROOT/work/game",
+    "file": "src/my file.c"
+  },
+  {
+    "command": "/opt/gcc/bin/m68k-elf-gcc -m68000 -c src/other.c -o out/src/other.o",
+    "directory": "$ROOT/work/game",
+    "file": "src/other.c"
+  }
+]

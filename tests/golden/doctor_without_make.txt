@@ -1,0 +1,28 @@
+$ sgdkx 
+One-command native SGDK dev environment. Unofficial, cross-platform CLI
+
+Usage: sgdkx [COMMAND]
+
+Commands:
+  install           Install/update the self-contained SGDK environment (SGDK, toolchain, JRE, gdb, BlastEm), or one component: `install sgdk`, `install blastem`
+  rollback          Swap SGDK or BlastEm with the version the last install replaced (run again to swap back)
+  new               Create a new SGDK project
+  make              Build the project: thin wrapper around make (args passed straight through)
+  blastem           Run the bundled BlastEm (args passed straight through, e.g. out/rom.bin)
+  gdb               Run m68k-elf-gdb (args passed straight through, e.g. out/rom.out)
+  compile-commands  Regenerate compile_commands.json (e.g. after adding/removing source files)
+  versions          Show the installed components (SGDK, toolchain, gdb, JRE, BlastEm) and their versions
+  doc               Show SGDK documentation status
+  open              Open the SGDK installation directory
+  uninstall         Uninstall the SGDK environment and configuration
+  help              Print this message or the help of the given subcommand(s)
+
+Options:
+  -h, --help     Print help
+  -V, --version  Print version
+
+
+🩺 sgdkx v$VERSION
+❌ make: not found
+
+❌ Not installed. Please run `sgdkx install`.
