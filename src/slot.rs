@@ -11,7 +11,6 @@ use crate::staging;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
-use std::time::Duration;
 
 pub const SOURCE_FILE: &str = "sgdkx-source.toml";
 
@@ -91,9 +90,7 @@ pub fn git_describe(dir: &Path) -> Option<String> {
     cmd.arg("-C")
         .arg(dir)
         .args(["describe", "--always", "--dirty"]);
-    let (ok, out) = staging::run_capture(cmd, Duration::from_secs(10))?;
-    let line = out.lines().next()?.trim().to_string();
-    (ok && !line.is_empty()).then_some(line)
+    staging::first_line(cmd)
 }
 
 pub struct Slot {

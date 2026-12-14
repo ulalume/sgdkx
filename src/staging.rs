@@ -221,6 +221,13 @@ pub fn run_capture(mut cmd: Command, timeout: Duration) -> Option<(bool, String)
     Some((status.success(), out))
 }
 
+/// The first line of `cmd`'s stdout, trimmed, if `cmd` succeeds within 10 s and prints one.
+pub fn first_line(cmd: Command) -> Option<String> {
+    let (ok, out) = run_capture(cmd, Duration::from_secs(10))?;
+    let line = out.lines().next()?.trim().to_string();
+    (ok && !line.is_empty()).then_some(line)
+}
+
 /// Whether anything (file, dir, or even a dangling symlink) is at `p`.
 pub fn exists(p: &Path) -> bool {
     fs::symlink_metadata(p).is_ok()

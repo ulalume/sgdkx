@@ -6,7 +6,6 @@ use crate::staging;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
-use std::time::Duration;
 
 /// One line of the component table.
 pub struct Row {
@@ -163,13 +162,10 @@ fn gcc_path(data: &Path) -> (Option<PathBuf>, Option<String>) {
     }
 }
 
-/// First line of `exe args...` stdout, trimmed.
 fn first_line(exe: &Path, args: &[&str]) -> Option<String> {
     let mut cmd = Command::new(exe);
     cmd.args(args);
-    let (ok, out) = staging::run_capture(cmd, Duration::from_secs(10))?;
-    let line = out.lines().next()?.trim().to_string();
-    (ok && !line.is_empty()).then_some(line)
+    staging::first_line(cmd)
 }
 
 /// `JAVA_VERSION="21.0.11"` from a JRE's `release` file.
