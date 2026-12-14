@@ -14,8 +14,7 @@ pub struct Args {
 pub fn run(args: &Args) {
     let config_dir = path::config_dir();
 
-    // Destructive: confirm unless --yes. On a terminal, prompt y/N; non-interactively, require
-    // --yes rather than reading stdin (which would hang or read EOF in a pipeline/CI).
+    // Without --yes: ask on a terminal, refuse otherwise.
     if !args.yes {
         if !std::io::stdin().is_terminal() {
             eprintln!("❌ refusing to uninstall non-interactively. Re-run with --yes to confirm.");
@@ -37,16 +36,12 @@ pub fn run(args: &Args) {
         }
     }
 
-    // With $SGDKX_DATA_DIR pointing somewhere else, remove only what sgdkx puts there: the
-    // variable could name a folder that holds other things too.
+    // $SGDKX_DATA_DIR may name a folder that holds other things: remove only sgdkx's entries.
     if path::data_dir_override().is_some() {
         remove_known_entries(&config_dir);
         return;
     }
 
-    // Everything (SGDK, toolchain, JRE, gdb, BlastEm, config.toml) lives under config_dir,
-    // so a single recursive remove cleans it all — no need to read config.toml or remove
-    // components individually.
     if config_dir.exists() {
         println!("🗑️  Removing {}", config_dir.display());
         fs::remove_dir_all(&config_dir).expect("Failed to remove config directory");

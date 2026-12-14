@@ -10,9 +10,7 @@ pub struct Args {
     args: Vec<String>,
 }
 
-/// Thin wrapper around `make`: prepend the build tool dirs to PATH, then run `make`
-/// (bare) with the given args verbatim. You can also run `make` directly if you put
-/// those directories on PATH yourself.
+/// `sgdkx make`: run `make` with the given args and the build tools on PATH.
 pub fn run(args: &Args) {
     let argv: Vec<&str> = args.args.iter().map(String::as_str).collect();
     let status = make_command(&argv).status().unwrap_or_else(|e| {
@@ -22,19 +20,14 @@ pub fn run(args: &Args) {
     std::process::exit(status.code().unwrap_or(1));
 }
 
-/// Build a Command that runs `make <make_args>` with PATH prepared.
-///
-/// On Windows we run make *inside* SGDK's bundled MSYS `sh` (`sh -c "make ..."`).
-/// Launched directly via CreateProcess, MSYS make's self-restart (after generating the
-/// `.d` includes) and gcc `-flto`'s parallel make fail with quoted argv ('"make":
-/// Command not found'). Running under MSYS sh gives the native environment SGDK expects
-/// on Windows, where the restart/recursion work. On Unix we exec `make` directly.
+/// A Command running `make <make_args>` with PATH and GDK set. On Windows it runs inside the
+/// bundled MSYS `sh -c`: started directly, MSYS make's self-restart and gcc -flto's
+/// parallel make fail.
 pub fn make_command(make_args: &[&str]) -> Command {
     prepend_tool_path();
     #[cfg(target_os = "windows")]
     {
-        // Build `make <args>` for the MSYS sh. Single-quote each arg (escaping embedded single
-        // quotes the POSIX way: ' -> '\'') so args with spaces or shell metacharacters survive.
+        // `make 'arg' ...`, each arg single-quoted (' -> '\'') for the shell
         let mut line = String::from("make");
         for a in make_args {
             line.push_str(" '");
@@ -53,44 +46,28 @@ pub fn make_command(make_args: &[&str]) -> Command {
     }
 }
 
-/// Prepend the SGDK build-tool directories to THIS process's PATH (inherited by the
-/// child make and its recipe commands). On Unix: bundled JRE, gcc toolchain, SGDK/bin.
-/// On Windows: bundled JRE (for `java`) + SGDK/bin (bundled MSYS make.exe +
-/// sh/rm/cp/mkdir/dlls + the m68k gcc.exe + native tools). All derived from the fixed
-/// install layout under `path::config_dir()`.
-///
-/// We must modify the process PATH (not just the child's env) because on Windows the
-/// executable lookup for a bare `make` uses the calling process's PATH. Running make
-/// as a bare name (not an absolute path) keeps MSYS make's `$(MAKE)`/SHELL working.
-pub fn prepend_tool_path() {
+/// Put the bundled JRE, gcc toolchain (Unix) and SGDK/bin (on Windows also MSYS make, sh and
+/// gcc) in front of this process's PATH, and set GDK. The process PATH, not the child's: on
+/// Windows a bare `make` is looked up in the caller's PATH (bare keeps MSYS `$(MAKE)` working).
+fn prepend_tool_path() {
     if !path::is_installed() {
         eprintln!("❌ SGDK not installed. Please run `sgdkx install` first.");
         std::process::exit(1);
     }
     let sgdk_dir = path::sgdk_dir();
-    let sgdk_bin = sgdk_dir.join("bin");
-
-    let mut prepend: Vec<PathBuf> = Vec::new();
-    if let Some(jre) = path::jre_dir() {
-        prepend.push(jre.join("bin"));
-    }
-    // Unix only: the gcc toolchain is a separate component. On Windows it lives in SGDK/bin,
-    // so toolchain_dir() returns None and the SGDK/bin entry below covers it.
-    if let Some(tc) = path::toolchain_dir() {
-        prepend.push(tc.join("bin"));
-    }
-    prepend.push(sgdk_bin);
-
-    let mut paths = prepend;
+    let mut paths: Vec<PathBuf> = path::jre_dir()
+        .into_iter()
+        .chain(path::toolchain_dir())
+        .map(|d| d.join("bin"))
+        .collect();
+    paths.push(sgdk_dir.join("bin"));
     if let Some(orig) = std::env::var_os("PATH") {
         paths.extend(std::env::split_paths(&orig));
     }
     let new_path = std::env::join_paths(&paths).expect("failed to build PATH");
-    // Export GDK so the project's portable Makefile (`GDK ?= ...`) resolves to THIS install on
-    // every platform. Forward-slashed because MSYS make on Windows expects `/` paths. (Older
-    // Makefiles that hard-assign `GDK = <abs>` keep their value — a makefile `=` beats the env.)
+    // For the Makefile's `GDK ?=`; forward slashes for MSYS make on Windows.
     let gdk = sgdk_dir.to_string_lossy().replace('\\', "/");
-    // SAFETY: sgdkx is single-threaded here; set env right before spawning the build.
+    // SAFETY: sgdkx is single-threaded here.
     unsafe {
         std::env::set_var("GDK", &gdk);
         std::env::set_var("PATH", &new_path);
