@@ -34,8 +34,11 @@ pub fn run(args: &Args) {
     println!("✅ Project '{}' created!", name);
 
     println!("📄 Creating .clangd configuration file...");
-    fs::write(dest.join(".clangd"), include_str!("../templates/clangd.yaml"))
-        .expect("Failed to create .clangd file");
+    fs::write(
+        dest.join(".clangd"),
+        include_str!("../templates/clangd.yaml"),
+    )
+    .expect("Failed to create .clangd file");
     println!("✅ .clangd configuration file created");
 
     // cpptools: gnu17, gcc-x86 (ILP32 like m68k), the bundled gcc for its system headers, and
@@ -52,15 +55,24 @@ pub fn run(args: &Args) {
 
     // F5 builds a -O0 debug ROM, starts `sgdkx blastem -D` as a gdb server and attaches gdb.
     println!("📄 Creating .vscode/launch.json + tasks.json (gdb debugging)...");
-    fs::write(vscode.join("launch.json"), include_str!("../templates/launch.json"))
-        .expect("Failed to create launch.json");
-    fs::write(vscode.join("tasks.json"), include_str!("../templates/tasks.json"))
-        .expect("Failed to create tasks.json");
+    fs::write(
+        vscode.join("launch.json"),
+        include_str!("../templates/launch.json"),
+    )
+    .expect("Failed to create launch.json");
+    fs::write(
+        vscode.join("tasks.json"),
+        include_str!("../templates/tasks.json"),
+    )
+    .expect("Failed to create tasks.json");
     println!("✅ VS Code debug configuration created (gdb via patched BlastEm)");
 
     println!("📄 Creating .gitignore file...");
-    fs::write(dest.join(".gitignore"), include_str!("../templates/gitignore"))
-        .expect("Failed to create .gitignore file");
+    fs::write(
+        dest.join(".gitignore"),
+        include_str!("../templates/gitignore"),
+    )
+    .expect("Failed to create .gitignore file");
     println!("✅ .gitignore file created");
 
     // No machine-specific paths: `GDK ?=` defaults to ~/.sgdkx/data/SGDK; `sgdkx make` sets it.
@@ -84,7 +96,11 @@ fn collect_templates(sgdk_path: &Path) -> Vec<(String, PathBuf)> {
                 let path = entry.path();
                 if path.is_dir() {
                     let name = entry.file_name().to_string_lossy().to_string();
-                    let new_rel = if rel.is_empty() { name } else { format!("{rel}/{name}") };
+                    let new_rel = if rel.is_empty() {
+                        name
+                    } else {
+                        format!("{rel}/{name}")
+                    };
                     walk(&path, new_rel, out);
                 }
             }
@@ -101,7 +117,10 @@ fn collect_templates(sgdk_path: &Path) -> Vec<(String, PathBuf)> {
 fn select_template(sgdk_path: &Path, explicit: Option<&str>) -> PathBuf {
     let templates = collect_templates(sgdk_path);
     if templates.is_empty() {
-        eprintln!("❌ No templates found in {}", sgdk_path.join("sample").display());
+        eprintln!(
+            "❌ No templates found in {}",
+            sgdk_path.join("sample").display()
+        );
         std::process::exit(1);
     }
 
@@ -127,29 +146,17 @@ fn select_template(sgdk_path: &Path, explicit: Option<&str>) -> PathBuf {
     }
 
     if !std::io::stdin().is_terminal() {
-        eprintln!("❌ no template selected. Re-run with --template <name> (required when non-interactive).");
+        eprintln!(
+            "❌ no template selected. Re-run with --template <name> (required when non-interactive)."
+        );
         list_available();
         std::process::exit(1);
     }
 
-    use dialoguer::{Select, theme::ColorfulTheme};
     let items: Vec<&str> = templates.iter().map(|(rel, _)| rel.as_str()).collect();
-    let selection = Select::with_theme(&ColorfulTheme::default())
-        .with_prompt("Select a project template from SGDK/sample (Esc to cancel)")
-        .items(&items)
-        .default(0)
-        .interact_opt()
-        .unwrap();
-    match selection {
-        Some(idx) => {
-            println!("Selected template: {}", templates[idx].0);
-            templates[idx].1.clone()
-        }
-        None => {
-            println!("Cancelled.");
-            std::process::exit(0);
-        }
-    }
+    let idx = super::pick("Select a project template from SGDK/sample", &items);
+    println!("Selected template: {}", templates[idx].0);
+    templates[idx].1.clone()
 }
 
 /// Write compile_commands.json from a `make -nwB` dry run (no external `compiledb`).
@@ -200,7 +207,10 @@ pub fn generate_compile_commands(project_path: &Path) {
         };
         let command = abs_cc
             .as_deref()
-            .and_then(|abs| line.strip_prefix("m68k-elf-gcc ").map(|rest| format!("{abs} {rest}")))
+            .and_then(|abs| {
+                line.strip_prefix("m68k-elf-gcc ")
+                    .map(|rest| format!("{abs} {rest}"))
+            })
             .unwrap_or_else(|| line.to_string());
         entries.push(serde_json::json!({
             "directory": dir_str,
@@ -215,7 +225,10 @@ pub fn generate_compile_commands(project_path: &Path) {
     }
     let json = serde_json::to_string_pretty(&entries).unwrap();
     match fs::write(project_path.join("compile_commands.json"), json) {
-        Ok(_) => println!("✅ compile_commands.json generated ({} entries)", entries.len()),
+        Ok(_) => println!(
+            "✅ compile_commands.json generated ({} entries)",
+            entries.len()
+        ),
         Err(e) => eprintln!("⚠️  failed to write compile_commands.json: {}", e),
     }
 }
