@@ -24,8 +24,7 @@ pub fn run(args: &Args) {
     super::exec(&exe, &args.args, "BlastEm");
 }
 
-/// `<data>/blastem` (the one `sgdkx blastem` runs, and that tools find by searching
-/// ~/.sgdkx/data/blastem/**/blastem) and `<data>/blastem.prev` (see slot.rs).
+/// `<data>/blastem`, the one `sgdkx blastem` runs, and `<data>/blastem.prev` (see slot.rs).
 pub fn slot(data: &Path) -> Slot {
     Slot {
         label: "BlastEm",
@@ -37,15 +36,12 @@ pub fn slot(data: &Path) -> Slot {
     }
 }
 
-/// Locate the native BlastEm executable under <config>/blastem, regardless of the
-/// extracted layout (macOS: BlastEm.app/Contents/MacOS/blastem; Linux:
-/// blastem-linux-*/blastem; Windows: blastem-win64-*/blastem.exe).
+/// The installed BlastEm executable, wherever the archive put it under `<config>/blastem`.
 pub fn find_blastem(config_dir: &Path) -> Option<PathBuf> {
     find_exe_in(&slot(config_dir).active)
 }
 
-/// Find the BlastEm executable anywhere under `root` (breadth-first, skipping macOS
-/// `__MACOSX` resource-fork folders).
+/// The first BlastEm executable under `root`, breadth-first, skipping `__MACOSX` folders.
 pub fn find_exe_in(root: &Path) -> Option<PathBuf> {
     let mut queue = std::collections::VecDeque::from([root.to_path_buf()]);
     while let Some(dir) = queue.pop_front() {
@@ -73,9 +69,8 @@ const EXE_NAME: &str = if cfg!(target_os = "windows") {
     "blastem"
 };
 
-/// The version a BlastEm binary reports for `-v` (e.g. `1.0.1-pre-ec015f34bd9b`).
-/// `BLASTEM_NO_GUI=1` makes it print to stdout instead of opening a dialog (which would hang
-/// when not run from a desktop session).
+/// The version `blastem -v` reports (e.g. `1.0.1-pre-ec015f34bd9b`). `BLASTEM_NO_GUI=1` makes
+/// it print instead of opening a dialog.
 pub fn version_of(exe: &Path) -> Option<String> {
     let mut cmd = Command::new(exe);
     cmd.arg("-v")
@@ -86,8 +81,6 @@ pub fn version_of(exe: &Path) -> Option<String> {
         .find_map(|l| l.trim().strip_prefix("blastem "))
         .map(|v| v.trim().to_string())
 }
-
-// --- install from a release ---------------------------------------------------------------
 
 /// Download BlastEm `tag` ("latest" allowed) from `repo`, check it, and swap it in.
 /// Skipped when that exact release is already the active one, unless `force`.
@@ -143,10 +136,8 @@ fn asset_kind(plat: &str) -> Result<(&'static str, bool), String> {
     })
 }
 
-// --- install a local build ----------------------------------------------------------------
-
-/// Files a BlastEm build reads from its own folder. A source checkout holds far more than
-/// this (sources, objects), so from a checkout only these are copied next to the binary.
+/// Files BlastEm reads from its own folder: all that is copied from a build folder besides
+/// the binary and shared libraries.
 const SUPPORT_FILES: &[&str] = &[
     "default.cfg",
     "systems.cfg",
@@ -222,8 +213,6 @@ fn app_bundle_of(exe: &Path) -> Option<&Path> {
         && app.extension()? == "app")
         .then_some(app)
 }
-
-// --- swap ---------------------------------------------------------------------------------
 
 /// Check the staged BlastEm in `new_dir`, then swap it in (see `Slot::replace`).
 /// The new copy must answer `BLASTEM_NO_GUI=1 blastem -v`; if it doesn't, it is refused unless
