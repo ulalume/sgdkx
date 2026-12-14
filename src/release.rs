@@ -416,4 +416,30 @@ mod tests {
         );
         assert_eq!(dates[1].1, "2026-12-12 03:04 UTC");
     }
+
+    #[test]
+    fn retry_stops_at_the_first_success_and_waits_only_between_tries() {
+        use std::cell::{Cell, RefCell};
+        let calls = Cell::new(0);
+        let between = RefCell::new(Vec::new());
+        let attempt = |ok_at: u32| {
+            calls.set(calls.get() + 1);
+            match calls.get() {
+                n if n == ok_at => Ok(n),
+                n => Err(format!("e{n}")),
+            }
+        };
+        let note = |n: u32, e: &str| between.borrow_mut().push(format!("{n}:{e}"));
+
+        assert_eq!(retry(4, || attempt(3), note), Ok(3));
+        assert_eq!(*between.borrow(), ["1:e1", "2:e2"]);
+
+        calls.set(0);
+        between.borrow_mut().clear();
+        assert_eq!(
+            retry(3, || attempt(0), note),
+            Err("e3 (after 3 attempts)".to_string())
+        );
+        assert_eq!(*between.borrow(), ["1:e1", "2:e2"]);
+    }
 }

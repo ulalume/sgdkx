@@ -433,4 +433,18 @@ mod tests {
         c.args(["-c", "sleep 5"]);
         assert_eq!(run_capture(c, Duration::from_millis(200)), None);
     }
+
+    #[cfg(unix)]
+    #[test]
+    fn first_line_needs_success_and_some_output() {
+        let sh = |script: &str| {
+            let mut c = Command::new("sh");
+            c.args(["-c", script]);
+            first_line(c)
+        };
+        assert_eq!(sh("echo '  v1.2 '; echo more").as_deref(), Some("v1.2"));
+        assert_eq!(sh("echo v1; exit 1"), None);
+        assert_eq!(sh("echo"), None);
+        assert_eq!(sh("true"), None);
+    }
 }
