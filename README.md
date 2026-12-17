@@ -51,8 +51,8 @@ sgdkx make clean    # remove build output
 | -------------------------------- | ------------------------------------------------------------------ |
 | `sgdkx`                          | Check the environment.                                             |
 | `sgdkx install`                  | Install or update everything (SGDK, toolchain, JRE, gdb, BlastEm). |
-| `sgdkx install sgdk`             | Install or update only SGDK: pick a version from a list.           |
-| `sgdkx install blastem`          | Install or update only BlastEm: pick a version from a list.        |
+| `sgdkx install sgdk`             | Install or update only SGDK.                                       |
+| `sgdkx install blastem`          | Install or update only BlastEm.                                    |
 | `sgdkx rollback <sgdk\|blastem>` | Go back to the version before the last install (again to undo).    |
 | `sgdkx versions`                 | Show the installed versions.                                       |
 | `sgdkx new <name> [-t <sample>]` | Create a project from an SGDK sample.                              |
